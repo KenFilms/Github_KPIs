@@ -31,8 +31,8 @@
 
 GitHub's Insights tab only shows the last 14 days, and then the numbers are gone.
 GitHub KPIs collects them every 6 hours and builds a permanent history you can browse
-by day, week, month, year or all time. Missed a few days? Each run re-fetches the whole
-14-day window, so gaps fill themselves in.
+by day, week, month, 6 months, year, 2 or 5 years, or all time. Missed a few days? Each
+run re-fetches the whole 14-day window, so gaps fill themselves in.
 
 ## ✨ Features
 
@@ -50,8 +50,12 @@ by day, week, month, year or all time. Missed a few days? Each run re-fetches th
   the largest part on top and the total above the bar. Each repository keeps its color
   in every chart, and colors that look alike also get different patterns. A Share column
   next to each chart names every repository, with a line to its part.
-- 🗓️ **Day, week, month, year or all time.** The numbers and every chart cover exactly
-  the period you pick, with % change against the previous one.
+- 🗓️ **Day, week, month, 6 months, year, 2 or 5 years, or all time.** The numbers and
+  every chart cover exactly the period you pick (one bar per week for 6 months, per month
+  for 2 years, per quarter for 5 years), with % change against the previous one.
+  **Reset view** brings back the default: this month, all repositories, the usual charts open.
+- 🖱️ **Numbers that lead somewhere.** Hover a number to see each repository's share of
+  it; click it to open its chart.
 - 🌗 **Light and dark mode**, following your system or your choice.
 
 ## Why you might like it
@@ -177,6 +181,7 @@ Set `FORCE_RELOAD=1` to reload Caddy without waiting for open connections to clo
   whole selected period; pick one repository to see only its numbers.
 - **Search terms** take 2–3 days to be finalized by Google; rare searches count in the
   totals but are not listed.
+- Hover a number at the top for each repository's share, and click it to jump to its chart.
 - Hover a bar for every repository's number, or switch a chart to its Table view. Click a
   chart's or table's title to collapse or expand it. Views, Website, Firmware, Where visitors
   came from, Website pages and Release files start collapsed; your browser remembers your choice.
