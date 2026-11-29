@@ -38,6 +38,7 @@
     --c5: #ee7fac; --c6: #008a17; --c7: #6a4ce2; --c8: #ec4647;
     --c-other: #a8a69e;
     --tex: rgba(0, 0, 0, 0.28);   /* stripes drawn over a repository color: a darker step of it */
+    --group: #efeee9;             /* box around cards that belong together */
   }
   /* Dark: by system setting unless Light was picked, or when Dark was picked (same values). */
   @media (prefers-color-scheme: dark) {
@@ -62,6 +63,7 @@
       --c5: #e24d8b; --c6: #0aac23; --c7: #9887ef; --c8: #eb6263;
       --c-other: #6e6d68;
       --tex: rgba(0, 0, 0, 0.4);
+      --group: #121211;
     }
   }
   :root[data-theme="dark"] {
@@ -85,6 +87,7 @@
     --c5: #e24d8b; --c6: #0aac23; --c7: #9887ef; --c8: #eb6263;
     --c-other: #6e6d68;
     --tex: rgba(0, 0, 0, 0.4);
+    --group: #121211;
   }
 
   * { box-sizing: border-box; }
@@ -170,29 +173,46 @@
   .dim { opacity: 0.55; transition: opacity 0.15s; }
 
   /* KPI tiles */
-  /* Two full-width boxes (views + clones / website + firmware), numbers side by side with hairlines between */
-  .kpis { display: grid; gap: 12px; }
-  .kpi-box { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); padding: 0; }
-  /* Compact: label (+ note) on one line, number and comparison on the next */
-  .kpi-box .tile { padding: 8px 14px 9px; min-width: 0; }
+  /* One full-width box, all numbers in one row (GitHub, then website and firmware), hairlines between.
+     Narrower screens: 4 and then 2 per row. */
+  .kpi-box { display: grid; grid-template-columns: repeat(var(--n, 8), minmax(0, 1fr)); padding: 0; }
+  .kpi-box .tile { padding: 8px 10px 9px 12px; min-width: 0; }
   .kpi-box .tile + .tile { border-left: 1px solid var(--grid); }
-  .tile .label { color: var(--text-2); font-size: 12.5px; display: flex; align-items: center; gap: 6px; white-space: nowrap; min-width: 0; }
+  .kpi-box .tile.grp { border-left-color: var(--axis); }   /* where website and firmware start */
+  /* Three fixed lines per cell, so every number stands at the same height:
+     label (one line, shortened with … if needed), number, comparison */
+  .tile .label { color: var(--text-2); font-size: 12.5px; display: flex; align-items: center; gap: 6px; min-width: 0;
+    line-height: 1.3; white-space: nowrap; }
   .tile .key { flex: none; }
-  .tile .label { overflow: hidden; }
-  .tile .label .name { flex-shrink: 0; }   /* the note gives way first */
-  .tile .sub { font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  .tile .sub::before { content: "·"; margin-right: 6px; }
-  .tile .nums { display: flex; align-items: baseline; gap: 8px; min-width: 0; margin-top: 1px; }
-  .tile .value { flex: none; font-size: 22px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.2; }
-  .tile .delta { font-size: 12px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .tile .label .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .tile .nums { margin-top: 1px; min-width: 0; }
+  .tile .value { font-size: 22px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .tile .delta { font-size: 12px; line-height: 1.35; min-height: 1.35em; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tile .delta .up { color: var(--up); font-weight: 600; }
+  .cmp-note { margin-left: auto; color: var(--text-2); font-size: 12.5px; }   /* "Changes vs …", once for all numbers */
   .tile .delta .down { color: var(--down); font-weight: 600; }
 
   /* Charts */
   .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+  /* A box around a chart and the lists that belong to it */
+  .group { display: grid; gap: 12px; margin-top: 16px; padding: 10px; border-radius: 16px;
+    background: var(--group); border: 1px solid var(--border); }
+  .group > .charts { margin-top: 0; }
   .chart-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
   .chart-head h2 { font-size: 15px; font-weight: 600; margin: 0; }
-  .chart-head p { margin: 2px 0 0; color: var(--text-2); font-size: 12.5px; }
+  .chart-head p { margin: 2px 0 0 22px; color: var(--text-2); font-size: 12.5px; }
+  /* Collapsible charts: the title is the toggle */
+  .fold {
+    border: 0; background: none; padding: 0; margin: 0; font: inherit; color: inherit; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 8px; text-align: left;
+  }
+  .fold .chev { width: 14px; height: 14px; flex: none; color: var(--text-2); transition: transform 0.15s; }
+  .fold[aria-expanded="false"] .chev { transform: rotate(-90deg); }
+  .fold:hover .chev { color: var(--text-1); }
+  /* A collapsed table card keeps only its title line, and does not stretch to its neighbour */
+  .card.closed { align-self: start; }
+  .card.closed > :not(:first-child) { display: none !important; }
+  .card.closed .card-head { margin-bottom: 0; }
   .toggle {
     flex: none; border: 1px solid var(--border); border-radius: 7px; background: none; cursor: pointer;
     padding: 3px 9px; font-size: 12px; color: var(--text-2);
@@ -250,7 +270,7 @@
   th .arrow { font-size: 10px; width: 8px; }
   .chart-table { margin-top: 10px; max-height: 300px; overflow: auto; }
 
-  .repos { margin-top: 12px; }
+  .repos { margin-top: 16px; }
   .repos .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px; flex-wrap: wrap; }
   .repos h2 { font-size: 15px; font-weight: 600; margin: 0; }
   .repos .card-head p { margin: 0; color: var(--text-2); font-size: 12.5px; }
@@ -308,18 +328,22 @@
   .empty h2 { color: var(--text-1); font-size: 17px; margin: 0 0 8px; }
   code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; background: var(--wash); padding: 1px 5px; border-radius: 4px; }
 
+  @media (max-width: 1100px) {
+    .kpi-box { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .kpi-box .tile:nth-child(4n+1) { border-left: 0; }
+    .kpi-box .tile:nth-child(n+5) { border-top: 1px solid var(--grid); }
+  }
   @media (max-width: 900px) {
     .charts { grid-template-columns: 1fr; }
   }
   @media (max-width: 760px) {
     .kpi-box { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .kpi-box .tile + .tile { border-left: 0; }
-    .kpi-box .tile:nth-child(2n) { border-left: 1px solid var(--grid); }
+    .kpi-box .tile:nth-child(odd) { border-left: 0; }
+    .kpi-box .tile:nth-child(even) { border-left: 1px solid var(--grid); }
     .kpi-box .tile:nth-child(n+3) { border-top: 1px solid var(--grid); }
     .tile .value { font-size: 20px; }
-    .tile .sub { display: none; }
-    .tile .label .name { white-space: normal; flex-shrink: 1; min-width: 0; }
     .period-label { min-width: 0; }
+    .group { padding: 6px; border-radius: 14px; }
   }
 </style>
 </head>
@@ -770,6 +794,13 @@
     sort: saved.sort || { key: 'views', dir: -1 },
     showInactive: false,
     tables: {},
+    // Collapsed charts and tables: what this browser chose, otherwise these start collapsed.
+    collapsed: (function () {
+      var c = { views: true, website: true, firmware: true, sources: true, pages: true, files: true };
+      var saved = store('ghtd.collapsed');
+      if (saved && typeof saved === 'object') for (var k in saved) c[k] = !!saved[k];
+      return c;
+    })(),
     showAll: {}   // list cards expanded past their top rows
   };
   function setState(patch) {
@@ -830,8 +861,8 @@
   // ----------------------------------------------------------------------- //
   var filters = el('div', { class: 'filters', role: 'toolbar', 'aria-label': 'Filters' });
   var kpis = el('div', { class: 'kpis' });
-  var charts = el('div', { class: 'charts' });
-  function listCard(id) { return el('section', { class: 'card list', 'aria-labelledby': id }); }
+  // data-fold: the key under which a collapsed card is remembered (see foldButton).
+  function listCard(id) { return el('section', { class: 'card list', 'aria-labelledby': id, 'data-fold': id.replace(/-title$/, '') }); }
   var refCard = listCard('refs-title'), pathCard = listCard('paths-title');
   var sourcesCard = listCard('sources-title'), pagesCard = listCard('pages-title'), searchCard = listCard('search-title');
   var filesCard = listCard('files-title');
@@ -841,13 +872,18 @@
     r.hidden = !r.childNodes.length;
     return r;
   }
+  var viewsRow = row([]), clonesRow = row([]);   // the Views / Clones chart, filled below
   var popRow = row([HAS_REF && refCard, HAS_PATH && pathCard]);
   var webRow = row([]);         // website chart, filled below
   var siteRow = row([HAS_WEB && sourcesCard, HAS_WEB && pagesCard, HAS_GSC && searchCard]);
   var fwRow = row([]);          // firmware chart + release files, filled below
-  var repoCard = el('section', { class: 'card repos', 'aria-labelledby': 'repos-title' });
+  var repoCard = el('section', { class: 'card repos', 'aria-labelledby': 'repos-title', 'data-fold': 'repos' });
   var notes = el('section', { class: 'notes' });
-  main.append(filters, kpis, charts, popRow, webRow, siteRow, fwRow, repoCard, notes);
+  // Boxes around what belongs together: a chart and the lists that go with it.
+  function group(label, rows) { return el('section', { class: 'group', 'aria-label': label }, rows); }
+  var groups = [group('Clones', [clonesRow]), group('Views', [viewsRow, popRow]),
+    group('Website', [webRow, siteRow]), group('Firmware', [fwRow])];
+  main.append.apply(main, [filters, kpis].concat(groups, [repoCard, notes]));
 
   // Sticky filter row gets a hairline once it is pinned.
   var sentinel = el('div');
@@ -857,8 +893,8 @@
   }
 
   var CHARTS = [
-    { id: 'views', fam: 'tr', title: 'Views', what: 'Total and unique', total: 'views', unique: 'visitors', totalName: 'Views', uniqueName: 'Unique visitors' },
-    { id: 'clones', fam: 'tr', title: 'Clones', what: 'Total and unique', total: 'clones', unique: 'cloners', totalName: 'Clones', uniqueName: 'Unique cloners' }
+    { id: 'views', fam: 'tr', title: 'Views', what: 'Total and unique', total: 'views', unique: 'visitors', totalName: 'Views', uniqueName: 'Unique visitors', row: viewsRow },
+    { id: 'clones', fam: 'tr', title: 'Clones', what: 'Total and unique', total: 'clones', unique: 'cloners', totalName: 'Clones', uniqueName: 'Unique cloners', row: clonesRow }
   ];
   if (HAS_WEB) CHARTS.push({ id: 'website', fam: 'web', title: 'Website', what: 'Page visits', row: webRow,
     total: 'visits', unique: 'fromSearch', totalName: 'Page visits', uniqueName: 'From search engines' });
@@ -873,12 +909,27 @@
     c.legend = el('div', { class: 'legend' });   // filled by renderChart
     c.plot = el('div', { class: 'plot' });
     c.table = el('div', { class: 'chart-table', hidden: true });
-    c.card.append(el('div', { class: 'chart-head' }, el('div', null, el('h2', { id: 'chart-' + c.id, text: c.title }), c.sub), c.btn),
-      c.legend, c.plot, c.table);
-    (c.row || charts).appendChild(c.card);
+    c.body = el('div', { id: 'chart-body-' + c.id }, c.legend, c.plot, c.table);
+    // The title opens and closes the chart (remembered in this browser).
+    // Built in its saved state, so the arrow does not turn while the page loads.
+    c.fold = el('button', { class: 'fold', type: 'button', 'aria-expanded': String(!state.collapsed[c.id]), 'aria-controls': c.body.id,
+      onclick: function () {
+        state.collapsed[c.id] = !state.collapsed[c.id];
+        store('ghtd.collapsed', state.collapsed);
+        render();
+      } });
+    c.fold.innerHTML = '<svg class="chev" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 5l4 4 4-4" fill="none" ' +
+      'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    c.fold.appendChild(document.createTextNode(c.title));
+    c.card.append(el('div', { class: 'chart-head' }, el('div', null, el('h2', { id: 'chart-' + c.id }, c.fold), c.sub), c.btn),
+      c.body);
+    c.row.appendChild(c.card);
+    c.row.hidden = false;
   });
-  if (HAS_WEB) webRow.hidden = false;
-  if (HAS_FW) { fwRow.appendChild(filesCard); fwRow.hidden = false; }
+  if (HAS_FW) fwRow.appendChild(filesCard);
+  groups.forEach(function (g) {   // a group without anything to show is left out
+    g.hidden = !Array.prototype.some.call(g.children, function (r) { return !r.hidden; });
+  });
 
   // ----------------------------------------------------------------------- //
   // Render
@@ -904,6 +955,10 @@
       var unitWord = built.unit === 'month' ? 'month' : 'day';
       c.sub.textContent = c.what + ' per ' + unitWord + ' · ' +
         (state.repo === 'all' ? 'all repositories' : repoById[state.repo].name);
+      var closed = !!state.collapsed[c.id];
+      c.fold.setAttribute('aria-expanded', String(!closed));
+      c.body.hidden = closed; c.btn.hidden = closed;
+      if (closed) return;
       var showTable = !!state.tables[c.id];
       c.btn.setAttribute('aria-pressed', String(showTable));
       c.btn.textContent = showTable ? 'Chart' : 'Table';
@@ -916,6 +971,7 @@
     if (HAS_GSC) renderSearch(range, allDays, list);
     renderRepoTable(range, days, built);
     if (HAS_FW) renderFiles(range, days, list);
+    applyFolds();
     renderNotes();
   }
 
@@ -958,19 +1014,25 @@
     // Second box: the website, then firmware.
     if (HAS_WEB) tiles.push({ key: 'visits', label: 'Website visits', mark: 'bar', fam: 'web', sub: null,
       title: 'Visits to your GitHub Pages site, counted once per page and browser session.' },
-      { key: 'fromSearch', label: 'Clicks from search engines', mark: 'line', fam: 'web', sub: null,
-        title: 'Website visits that came from a search engine (Google, Bing, DuckDuckGo and others).' });
-    if (HAS_GSC) tiles.push({ key: 'clicks', label: 'Google search clicks', mark: null, fam: 'gsc',
+      { key: 'fromSearch', label: 'Search clicks', mark: 'line', fam: 'web', sub: null,
+        title: 'Clicks from search engines: website visits that came from Google, Bing, DuckDuckGo or another search engine.' });
+    if (HAS_GSC) tiles.push({ key: 'clicks', label: 'Google clicks', mark: null, fam: 'gsc',
       sub: 'shown ' + NF.format(totals.impressions) + ' times in results',
       title: 'Clicks from Google search results to your GitHub Pages site (Google Search Console).' });
     if (HAS_FW) tiles.push(
       { key: 'flashes', label: 'Browser flashes', mark: 'bar', fam: 'fw',
         sub: totals.failed ? 'plus ' + NF.format(totals.failed) + ' failed' : 'via the web flasher' },
-      { key: 'downloads', label: 'Firmware downloads', mark: 'line', fam: 'fw',
+      { key: 'downloads', label: 'Downloads', mark: 'line', fam: 'fw',
         sub: NF.format(totals.relDl) + ' releases · ' + NF.format(totals.pageDl) + ' page links',
-        title: 'Release files downloaded from GitHub, plus clicks on the .bin links of the flasher pages.' });
+        title: 'Firmware downloads: release files downloaded from GitHub, plus clicks on the .bin links of the flasher pages.' });
     var noun = PERIOD_NOUN[state.period], split = splitByRepo();
-    var boxes = [[], []];   // GitHub views and clones / website and firmware
+    var cells = [];   // one row: GitHub views and clones, then (.grp) website and firmware
+    // The period the changes are measured against is the same for (almost) every number, so it is
+    // named once, next to the period at the top; a number compared with other days says so itself.
+    var shared = null;
+    tiles.forEach(function (k) { var fc = cmp && cmp[k.fam]; if (!shared && fc && fc.prev && !fc.missing) shared = fc; });
+    if (shared) filters.appendChild(el('span', { class: 'cmp-note', text: 'Changes ' + shared.label, title: shared.title }));
+    function own(fc) { return fc.label === shared.label ? '' : ' ' + fc.label; }
     tiles.forEach(function (k) {
       var v = totals[k.key], fc = cmp && cmp[k.fam], fam = FAMS[k.fam];
       var delta = el('div', { class: 'delta' });
@@ -982,14 +1044,14 @@
       } else if (fc && fc.prev) {
         var c = fc.cur[k.key], p = fc.prev[k.key];
         delta.title = fc.title + ' ' + fmtNum(c) + ' vs ' + fmtNum(p) + '.';
-        if (p === 0 && c === 0) delta.append('No change ', fc.label);
-        else if (p === 0) delta.append(el('span', { class: 'up', text: '▲ new' }), ' ', fc.label + ' (0)');
+        if (p === 0 && c === 0) delta.append('No change');
+        else if (p === 0) delta.append(el('span', { class: 'up', text: '▲ new' }), own(fc));
         else {
           var pct = (c - p) / p * 100;
           var r = Math.abs(pct) < 10 ? Math.round(pct * 10) / 10 : Math.round(pct);
-          if (r === 0) delta.append('No change ', fc.label);
+          if (r === 0) delta.append('No change');
           else delta.append(el('span', { class: r > 0 ? 'up' : 'down',
-            text: (r > 0 ? '▲ ' : '▼ ') + Math.abs(r) + '%' }), ' ' + fc.label);
+            text: (r > 0 ? '▲ ' : '▼ ') + Math.abs(r) + '%' }), own(fc));
         }
       } else if (fc && fc.inProgress) {
         delta.append('Still counting');
@@ -999,19 +1061,17 @@
           ? 'This day is not fully collected yet. It is compared with the day before once it is complete.'
           : 'No day of this ' + noun + ' is fully collected yet, so there is nothing to compare.';
       }
+      // The note (e.g. "sum of daily uniques") goes into the hover text: the cells are narrow.
       var sub = k.sub && totals.N[k.fam] ? k.sub : null;
       if (!delta.title && delta.textContent) delta.title = delta.textContent;   // full text if cut off
-      boxes[k.fam === 'tr' ? 0 : 1].push(el('div', { class: 'tile', title: k.title || null },
+      cells.push(el('div', { class: 'tile' + (k.fam !== 'tr' && !cells.some(function (x) { return x.classList.contains('grp'); }) ? ' grp' : ''),
+          title: [k.title, sub && k.label + ': ' + sub].filter(Boolean).join('\n') || null },
         el('div', { class: 'label' }, k.mark ? el('i', { class: 'key key-' + k.mark +
           (split ? (k.mark === 'bar' ? ' stack' : ' ink') : ''), 'aria-hidden': 'true' }) : null,
-          el('span', { class: 'name', text: k.label }),
-          sub ? el('span', { class: 'sub', text: sub, title: sub }) : null),
+          el('span', { class: 'name', text: k.label })),
         el('div', { class: 'nums' }, el('div', { class: 'value', text: totals.N[k.fam] ? fmtNum(v) : '—' }), delta)));
     });
-    boxes.forEach(function (cells, i) {
-      if (cells.length) kpis.appendChild(el('section', { class: 'card kpi-box', style: '--n:' + cells.length,
-        'aria-label': i ? 'Website and firmware' : 'Views and clones on GitHub' }, cells));
-    });
+    kpis.appendChild(el('section', { class: 'card kpi-box', style: '--n:' + cells.length, 'aria-label': 'Totals' }, cells));
   }
 
   // --- Chart -------------------------------------------------------------- //
@@ -1396,7 +1456,7 @@
     var maxClones = Math.max.apply(null, [1].concat(rows.map(function (x) { return x.clones; })));
 
     repoCard.appendChild(el('div', { class: 'card-head' },
-      el('h2', { id: 'repos-title', text: 'Repositories' }),
+      el('h2', { id: 'repos-title' }, foldButton('repos', 'Repositories')),
       el('p', { text: periodLabel(state.period, range) + ' · ' + activeRows.length + ' with traffic · select a repository to focus the charts' })));
 
     // A single day has no trend to draw.
@@ -1454,7 +1514,28 @@
   function values(o) { return Object.keys(o).map(function (k) { return o[k]; }); }
   function cardHead(card, id, title, sub) {
     card.textContent = '';
-    card.appendChild(el('div', { class: 'card-head' }, el('h2', { id: id, text: title }), sub ? el('p', { text: sub }) : null));
+    card.appendChild(el('div', { class: 'card-head' }, el('h2', { id: id }, foldButton(card.dataset.fold, title)),
+      sub ? el('p', { text: sub }) : null));
+  }
+  // A card title that collapses / expands the card (remembered in this browser, like the charts).
+  var CHEVRON = '<svg class="chev" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 5l4 4 4-4" fill="none" ' +
+    'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function foldButton(key, title) {
+    var b = el('button', { class: 'fold', type: 'button', 'aria-expanded': String(!state.collapsed[key]),
+      onclick: function () {
+        state.collapsed[key] = !state.collapsed[key];
+        store('ghtd.collapsed', state.collapsed);
+        render();
+      } });
+    b.innerHTML = CHEVRON;
+    b.appendChild(document.createTextNode(title));
+    return b;
+  }
+  // After a render: collapsed table cards show only their title line.
+  function applyFolds() {
+    [refCard, pathCard, sourcesCard, pagesCard, searchCard, filesCard, repoCard].forEach(function (card) {
+      card.classList.toggle('closed', !!state.collapsed[card.dataset.fold]);
+    });
   }
   function listTable(heads, rows) {
     return el('div', { class: 'table-scroll' }, el('table', null,
@@ -1678,7 +1759,7 @@
     });
     rows.sort(function (x, y) { return (y.n - x.n) || (y.a.count - x.a.count) || x.a.name.localeCompare(y.a.name); });
     filesCard.appendChild(el('div', { class: 'card-head' },
-      el('h2', { id: 'files-title', text: 'Release files' }),
+      el('h2', { id: 'files-title' }, foldButton('files', 'Release files')),
       el('p', { text: periodLabel(state.period, range) + ' · all time as counted by GitHub' })));
 
     var tbody = el('tbody'), LIMIT = 6;
@@ -1716,20 +1797,18 @@
     if (notes.childNodes.length) return;
     notes.appendChild(el('h3', { text: 'How to read this' }));
     notes.appendChild(el('ul', null,
-      el('li', { text: 'Views and clones are GitHub totals per day. Unique visitors and cloners are counted per day by GitHub, so a person who visits on three days counts three times in a week or month total.' }),
-      el('li', { text: 'Days are UTC days, matching GitHub. Weeks run Monday to Sunday.' }),
-      el('li', { text: 'With all repositories selected, each bar is split by repository, largest part at the top, and every repository keeps its color and pattern in all charts (shown next to its name in the Repositories table). Colors that are easy to mix up get different patterns (solid, stripes or crosshatch). The "Share" column at the right of a chart splits the whole period by repository, with a line from each name to its part. The line is the total across all repositories.' + (repos.length > SLOTS ? ' The least active repositories share the gray "Other" segment.' : '') }),
-      el('li', { text: 'The charts and tiles always cover the selected day, week, month or year. Day opens on the latest fully collected day and compares it with the day before; › goes on to the day still being counted.' }),
-      el('li', { text: 'GitHub keeps only the last 14 days. Everything older comes from this dashboard\'s own history, so blank stretches before tracking started (or during a collection gap) are unknown, not zero.' }),
-      el('li', { text: 'Comparisons use the same number of days at the start of the previous period, and only appear once both periods are fully tracked.' }),
-      HAS_REF ? el('li', { text: 'Referring sites are the websites whose links brought visitors to a repository (github.com means links inside GitHub, such as your profile or search). GitHub only reports the top 10 per repository as one total for the last 14 days, with no daily numbers. The dashboard saves that list once a day from ' +
-        F.date.format(parse(REF_DAYS[0])) + ', so each period shows the 14 days up to its last saved day, not a total for the whole period. With all repositories selected, unique visitors are added up across repositories.' }) : null,
-      HAS_PATH ? el('li', { text: 'Popular content is GitHub\'s top 10 pages of each repository on github.com (README, releases, files), saved the same way. Pages marked "you", such as Insights → Traffic, can only be opened by people with write access to the repository, so those views are your own. GitHub includes them in the Views numbers too.' }) : null,
-      HAS_WEB ? el('li', { text: 'Website visits are counted by a small script on your GitHub Pages site: one visit per page and browser session, sent with only the name of the site the visitor came from (no cookies, no IP address). Visitors who block scripts or use some ad blockers are not counted. "Clicks from search engines" (the line in the Website chart) are the visits that came from Google, Bing, DuckDuckGo or a similar search engine.' }) : null,
-      HAS_GSC ? el('li', { text: 'Search terms come from Google Search Console for your GitHub Pages site: how often a page was shown in Google results, how often people clicked, and its average position (1 = top). Google needs 2–3 days to finalize a day, and leaves out searches made by very few people (counted in the totals, but not listed). Other search engines are not included.' }) : null,
-      HAS_FW ? el('li', { text: 'Firmware downloads are release files downloaded from GitHub plus clicks on the .bin links of the flasher pages. GitHub only reports all-time totals per file, so daily numbers start on ' +
-        F.date.format(parse(FW_FIRST)) + '; downloads between two collection runs are spread over the hours in between. Files downloaded straight from a repository on github.com (such as the .bin links in a README) are not counted, because GitHub does not report them.' }) : null,
-      HAS_FW ? el('li', { text: 'Browser flashes are reported by the flasher pages when the web flasher finishes writing the firmware (failed attempts are counted separately). The reports are anonymous; ad blockers can hide some.' }) : null));
+      el('li', { text: 'Views and clones are GitHub\'s daily totals. Unique visitors and cloners are counted per day, so someone visiting on three days counts three times.' }),
+      el('li', { text: 'Days are UTC, as on GitHub; weeks run Monday to Sunday.' }),
+      el('li', { text: 'Numbers and charts cover the selected period. Day starts on the latest complete day; › shows the one still being counted. Comparisons use the same number of days of the previous period, once both are fully tracked.' }),
+      el('li', { text: 'All repositories: each bar is split by repository, largest part on top. A repository keeps its color and pattern everywhere; the Share column covers the whole period and the line is the total.' + (repos.length > SLOTS ? ' Gray "Other" groups the least active repositories.' : '') }),
+      el('li', { text: 'GitHub keeps only 14 days; older numbers come from this dashboard. Blank days were never collected, not zero.' }),
+      HAS_REF ? el('li', { text: 'Referring sites: GitHub\'s top 10 per repository for the last 14 days (github.com = links inside GitHub), saved daily since ' +
+        F.date.format(parse(REF_DAYS[0])) + '. A period shows the 14 days up to its last saved day.' }) : null,
+      HAS_PATH ? el('li', { text: 'Popular content: the top 10 pages per repository, saved the same way. Pages marked "you" only open with write access, so those views are yours (also counted in Views).' }) : null,
+      HAS_WEB ? el('li', { text: 'Website visits: one per page and browser session, counted by a cookie-free script without IP addresses; ad blockers hide some. Search clicks are visits that came from a search engine.' }) : null,
+      HAS_GSC ? el('li', { text: 'Search terms come from Google Search Console: impressions, clicks and average position (1 = top). Google needs 2–3 days per day and leaves out rare searches.' }) : null,
+      HAS_FW ? el('li', { text: 'Firmware downloads: release files plus .bin link clicks on the flasher pages, daily since ' +
+        F.date.format(parse(FW_FIRST)) + '. Downloads straight from a repository page are not counted. Browser flashes are reported anonymously by the flasher pages.' }) : null));
   }
 
   render();
@@ -1742,9 +1821,9 @@
       if (w === lastW) return; lastW = w;
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(function () {
-        CHARTS.forEach(function (c) { if (!state.tables[c.id]) renderChart(c, current.built.buckets); });
+        CHARTS.forEach(function (c) { if (!state.tables[c.id] && !state.collapsed[c.id]) renderChart(c, current.built.buckets); });
       });
-    }).observe(charts);
+    }).observe(main);   // every chart spans the page width
   }
 })();
 </script>

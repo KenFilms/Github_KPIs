@@ -169,15 +169,17 @@ Set `FORCE_RELOAD=1` to reload Caddy without waiting for open connections to clo
   Treat them as a good indication, not an audit.
 - **Referring sites / popular content** show the last snapshot in the selected period.
 - **Website visits** belong to the repository of the page (`/<Repo>/` → that
-  repository; other pages → the `<user>.github.io` repository). **Clicks from search
-  engines** are the website visits that came from Google, Bing, DuckDuckGo or similar.
+  repository; other pages → the `<user>.github.io` repository). **Search clicks** are
+  the website visits that came from Google, Bing, DuckDuckGo or another search engine.
 - **Split bars** (all repositories selected): each bar's parts are sorted by size, so a
   repository can sit at a different height from day to day; its color and pattern stay
   the same. The line is the total across all repositories. The Share column covers the
   whole selected period; pick one repository to see only its numbers.
 - **Search terms** take 2–3 days to be finalized by Google; rare searches count in the
   totals but are not listed.
-- Hover a bar for every repository's number, or switch a chart to its Table view.
+- Hover a bar for every repository's number, or switch a chart to its Table view. Click a
+  chart's or table's title to collapse or expand it. Views, Website, Firmware, Where visitors
+  came from, Website pages and Release files start collapsed; your browser remembers your choice.
 - Lighter bars mark incomplete periods. Days never collected are blank, not zero, and
   the % change only appears when both periods were fully collected.
 
