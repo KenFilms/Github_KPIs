@@ -22,7 +22,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-dark.png">
-    <img src="assets/screenshot-light.png" width="900" alt="GitHub KPIs dashboard: views, clones, website visits, search clicks, browser flashes and firmware downloads for one month, with daily charts">
+    <img src="assets/screenshot-light.png" width="900" alt="GitHub KPIs dashboard for one month: views, clones, website visits, clicks from search engines, browser flashes and firmware downloads in two rows of numbers, and a daily views chart whose bars are split by repository, with each bar's total on top and a Share column naming every repository">
   </picture>
   <br><sub>The dashboard with sample data, in light or dark mode to match your GitHub theme.</sub>
 </p>
@@ -46,7 +46,13 @@ by day, week, month, year or all time. Missed a few days? Each run re-fetches th
 - 🌐 **GitHub Pages visits** through a tiny, cookie-free page counter.
 - 🔍 **Google search terms** from Search Console (optional): clicks, impressions and
   position per page, up to 16 months back.
-- 🌗 **Light and dark mode**, and % change against the previous period.
+- 🧩 **See which repository brings the traffic.** Every bar is split by repository, with
+  the largest part on top and the total above the bar. Each repository keeps its color
+  in every chart, and colors that look alike also get different patterns. A Share column
+  next to each chart names every repository, with a line to its part.
+- 🗓️ **Day, week, month, year or all time.** The numbers and every chart cover exactly
+  the period you pick, with % change against the previous one.
+- 🌗 **Light and dark mode**, following your system or your choice.
 
 ## Why you might like it
 
@@ -163,9 +169,15 @@ Set `FORCE_RELOAD=1` to reload Caddy without waiting for open connections to clo
   Treat them as a good indication, not an audit.
 - **Referring sites / popular content** show the last snapshot in the selected period.
 - **Website visits** belong to the repository of the page (`/<Repo>/` → that
-  repository; other pages → the `<user>.github.io` repository).
+  repository; other pages → the `<user>.github.io` repository). **Clicks from search
+  engines** are the website visits that came from Google, Bing, DuckDuckGo or similar.
+- **Split bars** (all repositories selected): each bar's parts are sorted by size, so a
+  repository can sit at a different height from day to day; its color and pattern stay
+  the same. The line is the total across all repositories. The Share column covers the
+  whole selected period; pick one repository to see only its numbers.
 - **Search terms** take 2–3 days to be finalized by Google; rare searches count in the
   totals but are not listed.
+- Hover a bar for every repository's number, or switch a chart to its Table view.
 - Lighter bars mark incomplete periods. Days never collected are blank, not zero, and
   the % change only appears when both periods were fully collected.
 
