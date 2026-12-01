@@ -40,8 +40,8 @@ fill themselves in.
   cookie-free page counter; 🔍 **Google search terms** from Search Console (optional).
 - 🧩 **Bars split by repository**, each with its own color and pattern, the total on top
   and a Share column naming every repository.
-- 🗓️ **Any period**: day, week, month, 6 months, year, 2 or 5 years, or all time, with %
-  change against the previous one.
+- 🗓️ **Any period**: a day, the last 7 days, month, 6 months, year, 2 or 5 years (up to
+  the latest complete day), or all time, with % change against the period before.
 - 🖱️ **Interactive**: hover a number for each repository's share, click it to open its
   chart; collapse what you don't need; **Reset view** to start over. Light and dark mode.
 - 🪶 **Zero dependencies and private**: standard-library Python, one HTML file, pings

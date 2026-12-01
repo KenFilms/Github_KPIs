@@ -707,82 +707,82 @@
   // Day view: offset 0 is the latest fully collected day; +1 is the day still being counted.
   var DAY_MAX_OFFSET = daysBetween(LAST_COMPLETE, RUN_DAY);
 
+  // Calendar arithmetic on ISO dates: n months later, the day clamped to that month's length;
+  // the last day of a month stays the last day (so a month ending Nov 30 starts on Nov 1).
+  function addMonths(s, n) {
+    var y = +s.slice(0, 4), m0 = +s.slice(5, 7) - 1, d = +s.slice(8, 10), m = m0 + n;
+    var lastHere = new Date(Date.UTC(y, m0 + 1, 0)).getUTCDate(), lastThere = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    return iso(Date.UTC(y, m, d === lastHere ? lastThere : Math.min(d, lastThere)));
+  }
+  var PERIOD_MONTHS = { month: 1, half: 6, year: 12, y2: 24, y5: 60 };
+
+  // Day: one day (offset 0 = the latest complete day). Week and longer are rolling: the last 7 days,
+  // month, 6 months, ... up to the latest complete day; ‹ › step one whole period, so periods tile.
   function periodRange(period, offset) {
-    var t = parse(TODAY), d = new Date(t), y = d.getUTCFullYear(), m = d.getUTCMonth();
     if (period === 'day') { var one = addDays(LAST_COMPLETE, offset); return { start: one, end: one }; }
-    if (period === 'week') {
-      var monday = t - ((d.getUTCDay() + 6) % 7) * DAY + offset * 7 * DAY;
-      return { start: iso(monday), end: iso(monday + 6 * DAY) };
-    }
-    if (period === 'month') return { start: iso(Date.UTC(y, m + offset, 1)), end: iso(Date.UTC(y, m + offset + 1, 0)) };
-    // 6 months: the current month and the five before it; ‹ › step six months.
-    if (period === 'half') return { start: iso(Date.UTC(y, m - 5 + 6 * offset, 1)), end: iso(Date.UTC(y, m + 1 + 6 * offset, 0)) };
-    if (period === 'year') return { start: iso(Date.UTC(y + offset, 0, 1)), end: iso(Date.UTC(y + offset, 11, 31)) };
-    // 2 / 5 years: this year and the one / four before it; ‹ › step two / five years.
-    if (period === 'y2') return { start: iso(Date.UTC(y - 1 + 2 * offset, 0, 1)), end: iso(Date.UTC(y + 2 * offset, 11, 31)) };
-    if (period === 'y5') return { start: iso(Date.UTC(y - 4 + 5 * offset, 0, 1)), end: iso(Date.UTC(y + 5 * offset, 11, 31)) };
+    if (period === 'week') { var e = addDays(LAST_COMPLETE, 7 * offset); return { start: addDays(e, -6), end: e }; }
+    var k = PERIOD_MONTHS[period];
+    if (k) return { start: addDays(addMonths(LAST_COMPLETE, k * (offset - 1)), 1), end: addMonths(LAST_COMPLETE, k * offset) };
     return { start: FIRST < TODAY ? FIRST : TODAY, end: TODAY };
   }
   function periodLabel(period, range) {
     if (period === 'day') return F.dayLong.format(parse(range.start));
-    if (period === 'week') return fmtRange(range.start, range.end);
-    if (period === 'month') return F.monthYear.format(parse(range.start));
-    if (period === 'half') return (range.start.slice(0, 4) === range.end.slice(0, 4) ? F.monthShort : F.monthShortYear)
-      .format(parse(range.start)) + ' – ' + F.monthShortYear.format(parse(range.end));
-    if (period === 'year') return range.start.slice(0, 4);
-    if (period === 'y2' || period === 'y5') return range.start.slice(0, 4) + ' – ' + range.end.slice(0, 4);
-    return 'All time';
+    if (period === 'all') return 'All time';
+    return fmtRange(range.start, range.end);
   }
-  var PERIOD_NOUN = { day: 'day', week: 'week', month: 'month', half: '6 months', year: 'year', y2: '2 years', y5: '5 years' };
-  var BACK_LABEL = { day: 'Back to latest full day', week: 'Back to current week', month: 'Back to current month',
-    half: 'Back to latest 6 months', year: 'Back to current year', y2: 'Back to latest 2 years', y5: 'Back to latest 5 years' };
+  var PERIOD_NOUN = { day: 'day', week: '7 days', month: 'month', half: '6 months', year: '12 months', y2: '2 years', y5: '5 years' };
+  var BACK_LABEL = { day: 'Back to latest full day', week: 'Back to latest 7 days', month: 'Back to latest month',
+    half: 'Back to latest 6 months', year: 'Back to latest 12 months', y2: 'Back to latest 2 years', y5: 'Back to latest 5 years' };
   function maxOffset(period) { return period === 'day' ? DAY_MAX_OFFSET : 0; }
 
-  // split: also total each bucket per series (SERIES order), for the bars split by repository.
+  // Bars of a period. Rolling periods count their bars back from the period's last day, so every
+  // bar is a whole week / month / 3 months (only the first week of 6 months can be cut short).
+  // All time keeps calendar months. split: also total each bar per series, for split bars.
   function buildBuckets(period, range, list, split) {
-    var span = daysBetween(range.start, range.end) + 1;
-    var monthly = period === 'year' || period === 'y2' || (period === 'all' && span > 92);
-    var quarterly = period === 'y5';   // 5 years: one bar per calendar quarter
-    var weekly = period === 'half';   // 6 months: one bar per week (Monday to Sunday, cut at the ends)
-    var buckets = [];
-    if (weekly) {
-      var t0 = parse(range.start), endW = parse(range.end);
-      for (var wk = t0 - ((new Date(t0).getUTCDay() + 6) % 7) * DAY; wk <= endW; wk += 7 * DAY) {
-        var wa = iso(Math.max(wk, t0)), wb = iso(Math.min(wk + 6 * DAY, endW));
-        buckets.push({ days: dayList(wa, wb), label: F.monthDay.format(parse(wa)), tip: 'Week of ' + fmtRange(wa, wb) });
+    var buckets = [], unit = 'day';
+    function yy(d) { return ' ’' + d.slice(2, 4); }
+    var stepMonths = { year: 1, y2: 1, y5: 3 }[period];
+    if (period === 'half') {
+      unit = 'week';
+      for (var we = range.end; we >= range.start; we = addDays(we, -7)) {
+        var ws = addDays(we, -6) < range.start ? range.start : addDays(we, -6);
+        buckets.unshift({ days: dayList(ws, we), label: F.monthDay.format(parse(ws)), tip: fmtRange(ws, we),
+          short: daysBetween(ws, we) < 6 });
       }
-    } else if (quarterly) {
-      var q0 = new Date(parse(range.start)), qy = q0.getUTCFullYear(), qm = Math.floor(q0.getUTCMonth() / 3) * 3, qEnd = parse(range.end);
-      while (Date.UTC(qy, qm, 1) <= qEnd) {
-        var qa = iso(Math.max(Date.UTC(qy, qm, 1), parse(range.start))), qb = iso(Math.min(Date.UTC(qy, qm + 3, 0), qEnd));
-        var qn = 'Q' + (qm / 3 + 1);
-        buckets.push({ days: dayList(qa, qb), label: qn + ' ’' + String(qy).slice(2), tip: qn + ' ' + qy + ' (' + fmtRange(qa, qb) + ')' });
-        qm += 3; if (qm > 11) { qm = 0; qy++; }
+    } else if (stepMonths) {
+      unit = stepMonths === 3 ? '3 months' : 'month';
+      for (var i = 0; ; i++) {
+        var me = addMonths(range.end, -i * stepMonths);
+        if (me < range.start) break;
+        var msd = addDays(addMonths(range.end, -(i + 1) * stepMonths), 1);
+        if (msd < range.start) msd = range.start;
+        // Label: the month that holds most of the bar (one month), or first–last month (3 months).
+        var mid = iso((parse(msd) + parse(me)) / 2);
+        buckets.unshift({ days: dayList(msd, me), tip: fmtRange(msd, me),
+          label: stepMonths === 3 ? F.monthShort.format(parse(msd)) + '–' + F.monthShort.format(parse(me)) + yy(me)
+            : F.monthShort.format(parse(mid)) + yy(mid) });
       }
-    } else if (!monthly) {
+    } else if (period === 'all' && daysBetween(range.start, range.end) > 91) {
+      unit = 'month';
+      var s = new Date(parse(range.start)), cy = s.getUTCFullYear(), cm = s.getUTCMonth(), endMs = parse(range.end);
+      while (Date.UTC(cy, cm, 1) <= endMs) {
+        var ms = Date.UTC(cy, cm, 1);
+        var a = iso(Math.max(ms, parse(range.start))), b = iso(Math.min(Date.UTC(cy, cm + 1, 0), endMs));
+        buckets.push({ days: dayList(a, b), label: F.monthShort.format(ms) + yy(a), tip: F.monthYear.format(ms) });
+        cm++; if (cm > 11) { cm = 0; cy++; }
+      }
+    } else {
       eachDay(range.start, range.end, function (d) {
         var t = parse(d);
         buckets.push({
           days: [d],
+          // Month: the day number, with the month name on the first bar and on each 1st.
           label: period === 'week' ? F.weekday.format(t) + ' ' + F.dayNum.format(t)
-            : period === 'month' ? F.dayNum.format(t)
+            : period === 'month' && d !== range.start && d.slice(8) !== '01' ? F.dayNum.format(t)
             : F.monthShort.format(t) + ' ' + F.dayNum.format(t),
           tip: F.dayLong.format(t)
         });
       });
-    } else {
-      var s = new Date(parse(range.start)), cy = s.getUTCFullYear(), cm = s.getUTCMonth();
-      var endMs = parse(range.end);
-      while (Date.UTC(cy, cm, 1) <= endMs) {
-        var ms = Date.UTC(cy, cm, 1);
-        var a = iso(Math.max(ms, parse(range.start))), b = iso(Math.min(Date.UTC(cy, cm + 1, 0), endMs));
-        buckets.push({
-          days: dayList(a, b),
-          label: F.monthShort.format(ms) + (period === 'year' ? '' : ' ’' + String(cy).slice(2)),
-          tip: F.monthYear.format(ms)
-        });
-        cm++; if (cm > 11) { cm = 0; cy++; }
-      }
     }
     buckets.forEach(function (bk) {
       var t = sumDays(list, bk.days), last = bk.days[bk.days.length - 1];
@@ -791,14 +791,14 @@
       bk.future = bk.days[0] > TODAY;
       // Per family: in progress = contains days after its last complete day (the day of the
       // last run, which was collected mid-day, or Google's not yet final days); partial = some
-      // days not tracked.
+      // days not tracked. A week cut short at the start of the period is drawn lighter too.
       FAM_NAMES.forEach(function (f) {
         var n = t.N[f], has = n > 0, inProgress = has && last > FAMS[f].done;
         var partial = has && !inProgress && n < bk.days.length;
-        bk[f] = { has: has, n: n, inProgress: inProgress, partial: partial, incomplete: inProgress || partial };
+        bk[f] = { has: has, n: n, inProgress: inProgress, partial: partial, incomplete: inProgress || partial || !!bk.short };
       });
     });
-    return { buckets: buckets, unit: weekly ? 'week' : quarterly ? 'quarter' : monthly ? 'month' : 'day' };
+    return { buckets: buckets, unit: unit };
   }
 
   // Like-for-like comparison over complete days only, per family: the period so far (up to
@@ -819,7 +819,7 @@
         missing: !curDays.concat(prevDays).every(FAMS[f].tracked),
         cur: sumDays(list, curDays),
         prev: sumDays(list, prevDays),
-        label: whole ? 'vs previous ' + PERIOD_NOUN[period] : 'vs ' + fmtRange(prev.start, prevEnd, true),
+        label: period === 'day' && whole ? 'vs previous day' : 'vs ' + fmtRange(prev.start, prevEnd, true),
         title: 'Compares ' + fmtRange(range.start, curEnd) + ' with ' + fmtRange(prev.start, prevEnd) +
           (whole ? '.' : f === 'gsc' ? '. Days Google has not finalized yet are left out.'
                          : '. The current, partly collected day is left out of the comparison.')
@@ -1463,6 +1463,7 @@
         if (c.fam === 'fw' && b.failed) tip.appendChild(el('div', { class: 't-note', text: NF.format(b.failed) + ' failed flash' + (b.failed === 1 ? '' : 'es') }));
         if (f.inProgress) tip.appendChild(el('div', { class: 't-note', text: 'In progress, still counting' }));
         else if (f.partial) tip.appendChild(el('div', { class: 't-note', text: 'Partly tracked (' + f.n + ' of ' + b.days.length + ' days)' }));
+        if (b.short) tip.appendChild(el('div', { class: 't-note', text: 'Only ' + b.days.length + ' days of this week are in the period' }));
       }
       tip.classList.add('show');
       var tw = tip.offsetWidth, left = x + 14;
@@ -1738,8 +1739,8 @@
     var earlier = Object.keys(seen).sort(function (a, b) { return (seen[b] - seen[a]) || a.localeCompare(b); });
     if (earlier.length) {
       card.appendChild(el('p', { class: 'list-foot' },
-        (state.period === 'all' ? 'Also seen earlier: ' : /^(half|y2|y5)$/.test(state.period) ? 'Also seen earlier in these ' + PERIOD_NOUN[state.period] + ': '
-          : 'Also seen earlier this ' + PERIOD_NOUN[state.period] + ': ') +
+        (state.period === 'all' ? 'Also seen earlier: ' : state.period === 'day' ? 'Also seen earlier this day: '
+          : 'Also seen earlier in these ' + PERIOD_NOUN[state.period] + ': ') +
         earlier.slice(0, 15).join(' · ') + (earlier.length > 15 ? ' and ' + (earlier.length - 15) + ' more' : '')));
     }
   }
@@ -1923,7 +1924,7 @@
     notes.appendChild(notesList = el('ul', null,
       el('li', { text: 'Views and clones are GitHub\'s daily totals. Unique visitors and cloners are counted per day, so someone visiting on three days counts three times.' }),
       el('li', { text: 'Days are UTC, as on GitHub; weeks run Monday to Sunday.' }),
-      el('li', { text: 'Numbers and charts cover the selected period. Day starts on the latest complete day; › shows the one still being counted. Comparisons use the same number of days of the previous period, once both are fully tracked.' }),
+      el('li', { text: 'Week, Month and longer are rolling: the last 7 days, month, 6 months … up to the latest complete day; ‹ › step a whole period. Day shows one day; › reaches the one still being counted. Changes compare with the period just before, over the same number of days.' }),
       el('li', { text: 'All repositories: each bar is split by repository, largest part on top. A repository keeps its color and pattern everywhere; the Share column covers the whole period and the line is the total.' + (repos.length > SLOTS ? ' Gray "Other" groups the least active repositories.' : '') }),
       el('li', { text: 'GitHub keeps only 14 days; older numbers come from this dashboard. Blank days were never collected, not zero.' }),
       HAS_REF ? el('li', { text: 'Referring sites: GitHub\'s top 10 per repository for the last 14 days (github.com = links inside GitHub), saved daily since ' +
