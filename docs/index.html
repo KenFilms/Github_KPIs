@@ -56,6 +56,16 @@
         ]
       },
       {
+        "@type": "VideoObject",
+        "name": "GitHub KPIs in 30 seconds",
+        "description": "A real session with the GitHub KPIs dashboard and sample data: each repository's share of the numbers, a click into the views chart, bars split by repository, switching between 7 days, 6 months and a year, light mode, folding charts and Reset view.",
+        "thumbnailUrl": "https://kenfilms.github.io/Github_KPIs/images/demo-poster.jpg",
+        "contentUrl": "https://kenfilms.github.io/Github_KPIs/media/github-kpis-demo.mp4",
+        "uploadDate": "2026-12-15",
+        "duration": "PT30S",
+        "about": { "@id": "https://kenfilms.github.io/Github_KPIs/#software" }
+      },
+      {
         "@type": "SoftwareSourceCode",
         "name": "GitHub KPIs source code",
         "codeRepository": "https://github.com/KenFilms/Github_KPIs",
@@ -121,6 +131,8 @@
     img { max-width: 100%; height: auto; border-radius: 12px; display: block; }
     figure { margin: 32px 0; }
     figcaption { color: var(--muted); font-size: .9rem; text-align: center; margin-top: 8px; }
+    video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 12px; background: #000;
+            border: 1px solid var(--line); }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
     .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
     .card h3 { margin: 0 0 6px; font-size: 1.05rem; }
@@ -151,6 +163,20 @@
            alt="The GitHub KPIs dashboard with sample data for one month: views, unique visitors, clones, unique cloners, website visits, search clicks, browser flashes and downloads with their change, and a daily clones chart whose bars are split by repository, with each bar's total on top and a Share column naming every repository"></a>
       <figcaption>The dashboard with sample data, in dark mode.</figcaption>
     </figure>
+
+    <section id="demo">
+      <h2>See it in 30 seconds</h2>
+      <figure>
+        <!-- preload="none": the 9 MB file only loads when someone presses play -->
+        <video controls playsinline preload="none" width="1920" height="1080" poster="images/demo-poster.jpg"
+               aria-label="30-second demo of the GitHub KPIs dashboard with sample data, no sound">
+          <source src="media/github-kpis-demo.mp4" type="video/mp4">
+          <a href="media/github-kpis-demo.mp4">Watch the 30-second demo (MP4, 9 MB)</a>
+        </video>
+        <figcaption>A real session with sample data: each repository's share of a number, a click into its chart,
+          bars split by repository, 7 days to a year, light mode, folding and Reset view. No sound.</figcaption>
+      </figure>
+    </section>
 
     <section id="features">
       <h2>Why GitHub KPIs</h2>
