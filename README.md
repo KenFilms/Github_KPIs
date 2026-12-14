@@ -17,6 +17,8 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT License"></a>
 </p>
 
+https://github.com/user-attachments/assets/ba73a0ae-7f08-4cd0-883a-2675336fe8c5
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-dark.png">
@@ -44,6 +46,8 @@ fill themselves in.
   the latest complete day), or all time, with % change against the period before.
 - 🖱️ **Interactive**: hover a number for each repository's share, click it to open its
   chart; collapse what you don't need; **Reset view** to start over. Light and dark mode.
+- 📥 **Export to Excel**: the selected period and repositories as an .xlsx file, with a
+  sheet for the totals, each chart and each table, every row included.
 - 🪶 **Zero dependencies and private**: standard-library Python, one HTML file, pings
   logged without IP addresses, tokens root-only on the server and in your Mac's Keychain.
 

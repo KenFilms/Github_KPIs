@@ -161,6 +161,13 @@
   }
   .reset-btn:hover:not(:disabled) { color: var(--text-1); background: var(--wash); }
   .reset-btn:disabled { opacity: 0.45; cursor: default; }
+  .export-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    border: 1px solid var(--border); border-radius: 8px; background: var(--surface); cursor: pointer;
+    padding: 5px 10px; font-size: 13px; color: var(--text-2);
+  }
+  .export-btn:hover { color: var(--text-1); background: var(--wash); }
+  .export-btn svg { width: 14px; height: 14px; flex: none; }
   .select-wrap { position: relative; }
   select {
     appearance: none; -webkit-appearance: none; font: inherit; font-size: 13px; color: var(--text-1);
@@ -450,6 +457,7 @@
 
   var ICON_WARN = '<svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5 18.5 17h-17z" fill="#fab219"/><path d="M10 8v4.5M10 14.6v.1" stroke="#0b0b0b" stroke-width="1.8" stroke-linecap="round"/></svg>';
   var ICON_INFO = '<svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5M10 6.2v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  var ICON_DOWNLOAD = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v7.5M4.8 7 8 10.2 11.2 7M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
   // ----------------------------------------------------------------------- //
   // Theme: System (follows the OS), Light or Dark; saved in this browser.
@@ -1000,7 +1008,7 @@
     var allDays = state.period === 'all' && NAV_FIRST < range.start ? dayList(NAV_FIRST, effEnd) : days;
     var totals = sumDays(list, allDays);
     var cmp = comparison(state.period, state.offset, range, list);
-    current = { list: list, range: range, built: built, totals: totals, days: allDays };
+    current = { list: list, range: range, built: built, totals: totals, days: allDays, rangeDays: days, cmp: cmp };
 
     renderFilters(range);
     renderKpis(totals, cmp);
@@ -1028,11 +1036,12 @@
     applyFolds();
   }
 
+  var PERIODS = [['day', 'Day'], ['week', 'Week'], ['month', 'Month'], ['half', '6 months'], ['year', 'Year'], ['y2', '2 years'],
+    ['y5', '5 years'], ['all', 'All time']];
   function renderFilters(range) {
     filters.textContent = '';
     var seg = el('div', { class: 'seg', role: 'group', 'aria-label': 'Period' });
-    [['day', 'Day'], ['week', 'Week'], ['month', 'Month'], ['half', '6 months'], ['year', 'Year'], ['y2', '2 years'],
-      ['y5', '5 years'], ['all', 'All time']].forEach(function (p) {
+    PERIODS.forEach(function (p) {
       seg.appendChild(el('button', { type: 'button', 'aria-pressed': String(state.period === p[0]),
         onclick: function () { setState({ period: p[0], offset: 0 }); } }, p[1]));
     });
@@ -1057,6 +1066,13 @@
     // Back to the default view (this month, all repositories, the usual charts open); greyed out when already there.
     filters.appendChild(el('button', { class: 'reset-btn', type: 'button', disabled: isDefaultView(),
       title: 'This month, all repositories, the default charts and tables open', onclick: resetView }, '↺ Reset view'));
+    // The numbers of this selection as an Excel workbook: a sheet per chart and table, with every row.
+    var icon = el('span', { 'aria-hidden': 'true' });
+    icon.innerHTML = ICON_DOWNLOAD;
+    filters.appendChild(el('button', { class: 'export-btn', type: 'button', onclick: exportExcel,
+      title: 'Download ' + periodLabel(state.period, range) + ' · ' +
+        (state.repo === 'all' ? 'all repositories' : repoById[state.repo].name) + ' as an Excel file' },
+      icon.firstChild, 'Export to Excel'));
   }
 
   // --- Numbers: click opens the chart they belong to, hover shows each repository's share --- //
@@ -1720,17 +1736,10 @@
     return null;
   }
 
-  function renderSnapshot(cfg, range, list) {
-    var card = cfg.card, multi = list.length > 1, snap = snapshotDay(cfg.days, range);
-    if (!snap) {
-      cardHead(card, cfg.id, cfg.title, periodLabel(state.period, range));
-      card.appendChild(el('p', { class: 'list-empty', text: range.end < cfg.days[0]
-        ? cfg.recorded + ' recorded from ' + F.date.format(parse(cfg.days[0])) + ' on.'
-        : 'The collector did not run in this period, so nothing was saved.' }));
-      return;
-    }
-    cardHead(card, cfg.id, cfg.title, fmtRange(addDays(snap, -13), snap, true) + ' (14 days) · top 10' + (multi ? ' per repository' : ''));
-    var by = {};
+  // The rows of a 14-day list for a period: its last saved snapshot, summed over the repositories.
+  function snapshotRows(cfg, range, list) {
+    var snap = snapshotDay(cfg.days, range), by = {};
+    if (!snap) return { snap: null, rows: [], by: by };
     list.forEach(function (r) {
       (r[cfg.field][snap] || []).forEach(function (raw) {
         var x = cfg.row(raw);
@@ -1741,11 +1750,27 @@
     var rows = values(by).sort(function (a, b) {
       return (b.views - a.views) || (b.uniques - a.uniques) || a.key.localeCompare(b.key);
     });
+    rows.forEach(function (x) {
+      x.repos.sort(function (a, b) { return (b.views - a.views) || a.r.name.localeCompare(b.r.name); });
+    });
+    return { snap: snap, rows: rows, by: by };
+  }
+
+  function renderSnapshot(cfg, range, list) {
+    var card = cfg.card, multi = list.length > 1, data = snapshotRows(cfg, range, list), snap = data.snap;
+    if (!snap) {
+      cardHead(card, cfg.id, cfg.title, periodLabel(state.period, range));
+      card.appendChild(el('p', { class: 'list-empty', text: range.end < cfg.days[0]
+        ? cfg.recorded + ' recorded from ' + F.date.format(parse(cfg.days[0])) + ' on.'
+        : 'The collector did not run in this period, so nothing was saved.' }));
+      return;
+    }
+    cardHead(card, cfg.id, cfg.title, fmtRange(addDays(snap, -13), snap, true) + ' (14 days) · top 10' + (multi ? ' per repository' : ''));
+    var by = data.by, rows = data.rows;
     if (!rows.length) {
       card.appendChild(el('p', { class: 'list-empty', text: cfg.empty + (multi ? '.' : ' for ' + list[0].name + '.') }));
     } else {
       card.appendChild(listTable([cfg.head, 'Views', 'Unique visitors'], top(cfg.field, rows, 8).map(function (x) {
-        x.repos.sort(function (a, b) { return (b.views - a.views) || a.r.name.localeCompare(b.r.name); });
         return el('tr', null, el('td', null, cfg.name(x, multi)), meterTd(x.views, rows[0].views), numTd(x.uniques));
       })));
       append(card, moreButton(cfg.field, rows.length, 8, cfg.noun));
@@ -1796,8 +1821,9 @@
   var SOURCE_KIND = { search: 'Search engine', ai: 'AI assistant', github: 'A link on GitHub',
     own: 'Another page of your site', direct: 'Typed in, a bookmark, or no source sent', other: 'A link on another website' };
 
-  function renderWebsite(range, days, list) {
-    var multi = list.length > 1, wdays = days.filter(webTracked), pages = {}, sources = {}, total = 0;
+  // Website visits of a period, by source and by page.
+  function websiteData(days, list) {
+    var wdays = days.filter(webTracked), pages = {}, sources = {}, total = 0;
     list.forEach(function (r) {
       wdays.forEach(function (d) {
         var day = r.pageVisits[d];
@@ -1813,6 +1839,13 @@
         }
       });
     });
+    return { wdays: wdays, total: total,
+      sources: values(sources).sort(function (a, b) { return (b.visits - a.visits) || a.label.localeCompare(b.label); }),
+      pages: values(pages).sort(function (a, b) { return (b.visits - a.visits) || a.path.localeCompare(b.path); }) };
+  }
+
+  function renderWebsite(range, days, list) {
+    var multi = list.length > 1, w = websiteData(days, list), wdays = w.wdays, total = w.total;
     var sub = periodLabel(state.period, range) + (OWN_SITE ? ' · ' + OWN_SITE : '');
     cardHead(sourcesCard, 'sources-title', 'Where visitors came from', sub);
     cardHead(pagesCard, 'pages-title', 'Website pages', sub);
@@ -1824,7 +1857,7 @@
       pagesCard.appendChild(el('p', { class: 'list-empty', text: why }));
       return;
     }
-    var srcRows = values(sources).sort(function (a, b) { return (b.visits - a.visits) || a.label.localeCompare(b.label); });
+    var srcRows = w.sources;
     sourcesCard.appendChild(listTable(['Source', 'Visits', 'Share'], top('sources', srcRows, 8).map(function (s) {
       return el('tr', null,
         el('td', null, el('div', { class: 'item-name', text: s.label }), el('div', { class: 'item-meta', text: SOURCE_KIND[s.kind] })),
@@ -1832,7 +1865,7 @@
     })));
     append(sourcesCard, moreButton('sources', srcRows.length, 8, 'sources'));
 
-    var pageRows = values(pages).sort(function (a, b) { return (b.visits - a.visits) || a.path.localeCompare(b.path); });
+    var pageRows = w.pages;
     pagesCard.appendChild(listTable(['Page', 'Visits', 'From search'], top('pages', pageRows, 8).map(function (pg) {
       return el('tr', null,
         el('td', null,
@@ -1845,8 +1878,9 @@
   }
 
   // --- Search terms (Google Search Console) -------------------------------- //
-  function renderSearch(range, days, list) {
-    var multi = list.length > 1, gdays = days.filter(gscTracked), terms = {}, tot = [0, 0], listed = [0, 0];
+  // Google search terms of a period, and the totals (which include searches Google does not list).
+  function searchData(days, list) {
+    var gdays = days.filter(gscTracked), terms = {}, tot = [0, 0], listed = [0, 0];
     list.forEach(function (r) {
       gdays.forEach(function (d) {
         var s = r.search[d];
@@ -1859,6 +1893,12 @@
         });
       });
     });
+    return { gdays: gdays, tot: tot, listed: listed,
+      rows: values(terms).sort(function (a, b) { return (b.clicks - a.clicks) || (b.impr - a.impr) || a.term.localeCompare(b.term); }) };
+  }
+
+  function renderSearch(range, days, list) {
+    var multi = list.length > 1, g = searchData(days, list), gdays = g.gdays, tot = g.tot, listed = g.listed;
     var lastDay = gdays[gdays.length - 1];
     cardHead(searchCard, 'search-title', 'Search terms', periodLabel(state.period, range) + ' · Google' +
       (lastDay && lastDay > GSC_COMPLETE ? ' · days after ' + F.monthDay.format(parse(GSC_COMPLETE)) + ' are not final yet' : ''));
@@ -1867,7 +1907,7 @@
         ? 'Google search data starts on ' + F.date.format(parse(GSC_FIRST)) + '.' : 'No Google search data for this period.' }));
       return;
     }
-    var rows = values(terms).sort(function (a, b) { return (b.clicks - a.clicks) || (b.impr - a.impr) || a.term.localeCompare(b.term); });
+    var rows = g.rows;
     if (!rows.length) {
       searchCard.appendChild(el('p', { class: 'list-empty', text: tot[1]
         ? 'Google showed these pages in search results, but only for searches too rare for it to list.'
@@ -1888,10 +1928,9 @@
   }
 
   // --- Release files ------------------------------------------------------- //
-  function renderFiles(range, days, list) {
-    filesCard.textContent = '';
-    var fwDays = days.filter(fwTracked);
-    var rows = [];
+  // Release files of the repositories, with their downloads in the period.
+  function fileRows(days, list) {
+    var fwDays = days.filter(fwTracked), rows = [];
     list.forEach(function (r) {
       r.assets.forEach(function (a) {
         var n = 0;
@@ -1899,7 +1938,12 @@
         rows.push({ a: a, r: r, n: n });
       });
     });
-    rows.sort(function (x, y) { return (y.n - x.n) || (y.a.count - x.a.count) || x.a.name.localeCompare(y.a.name); });
+    return rows.sort(function (x, y) { return (y.n - x.n) || (y.a.count - x.a.count) || x.a.name.localeCompare(y.a.name); });
+  }
+
+  function renderFiles(range, days, list) {
+    filesCard.textContent = '';
+    var rows = fileRows(days, list);
     filesCard.appendChild(el('div', { class: 'card-head' },
       el('h2', { id: 'files-title' }, foldButton('files', 'Release files')),
       el('p', { text: periodLabel(state.period, range) + ' · all time as counted by GitHub' })));
@@ -1957,6 +2001,325 @@
       HAS_GSC ? el('li', { text: 'Search terms come from Google Search Console: impressions, clicks and average position (1 = top). Google needs 2–3 days per day and leaves out rare searches.' }) : null,
       HAS_FW ? el('li', { text: 'Firmware downloads: release files plus .bin link clicks on the flasher pages, daily since ' +
         F.date.format(parse(FW_FIRST)) + '. Downloads straight from a repository page are not counted. Browser flashes are reported anonymously by the flasher pages.' }) : null));
+  }
+
+  // ----------------------------------------------------------------------- //
+  // Excel export: the selected period and repositories, every chart and table with all their rows
+  // ----------------------------------------------------------------------- //
+  // A small .xlsx writer (Office Open XML in an uncompressed zip), so no library is needed.
+  var NS_MAIN = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+  var NS_DOC = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  var NS_PKG = 'http://schemas.openxmlformats.org/package/2006/relationships';
+  // Cell styles, by their index in XLSX_STYLES. Dates and numbers use Excel's built-in formats,
+  // which show in the reader's own language (14 = short date, 22 = date and time, 3 = #,##0).
+  var XS = { text: 0, head: 1, date: 2, int: 3, pct: 4, title: 5, dec: 6, muted: 7, datetime: 8, headNum: 9, bold: 10 };
+  var XLSX_STYLES = '<styleSheet xmlns="' + NS_MAIN + '">' +
+    '<numFmts count="2"><numFmt numFmtId="164" formatCode="0.0%"/><numFmt numFmtId="165" formatCode="0.0"/></numFmts>' +
+    '<fonts count="4"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font>' +
+    '<font><b/><sz val="11"/><name val="Calibri"/><family val="2"/></font>' +
+    '<font><b/><sz val="14"/><name val="Calibri"/><family val="2"/></font>' +
+    '<font><i/><sz val="11"/><color rgb="FF6E7781"/><name val="Calibri"/><family val="2"/></font></fonts>' +
+    '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' +
+    '<fill><patternFill patternType="solid"><fgColor rgb="FFEEF1F5"/><bgColor indexed="64"/></patternFill></fill></fills>' +
+    '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>' +
+    '<border><left/><right/><top/><bottom style="thin"><color rgb="FFAAB2BD"/></bottom><diagonal/></border></borders>' +
+    '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="11">' + [
+      '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>',
+      '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>',
+      '<xf numFmtId="14" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>',
+      '<xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>',
+      '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>',
+      '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>',
+      '<xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>',
+      '<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/>',
+      '<xf numFmtId="22" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>',
+      '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right"/></xf>',
+      '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
+    ].join('') + '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+
+  function xmlEsc(s) {
+    return String(s).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F￾￿]/g, '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function colName(i) {   // 0 -> A, 25 -> Z, 26 -> AA
+    var s = '';
+    for (i++; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + (i - 1) % 26) + s;
+    return s;
+  }
+  // A cell: a number or a text, with a style; nothing for unknown values (left empty, not 0).
+  function xc(v, s) { return v == null || v === '' || (typeof v === 'number' && !isFinite(v)) ? null : { v: v, s: s || 0 }; }
+  function xdate(d) { return d ? xc(parse(d) / DAY + 25569, XS.date) : null; }   // Excel counts days from 1900
+  function xtime(ms) { return ms == null || isNaN(ms) ? null : xc(ms / DAY + 25569, XS.datetime); }
+
+  function sheetXml(sh) {
+    var widths = [], x = '<worksheet xmlns="' + NS_MAIN + '"><sheetViews><sheetView workbookViewId="0">' +
+      (sh.freeze ? '<pane ySplit="' + sh.freeze + '" topLeftCell="A' + (sh.freeze + 1) + '" activePane="bottomLeft" state="frozen"/>' : '') +
+      '</sheetView></sheetViews>';
+    sh.rows.forEach(function (row, ri) {
+      if (ri < sh.widthFrom) return;   // the title lines may run past their column
+      row.forEach(function (c, ci) {
+        if (!c) return;
+        var n = typeof c.v !== 'number' ? String(c.v).length : c.s === XS.date ? 11 : c.s === XS.datetime ? 16
+          : NF.format(Math.round(c.v)).length + 2;
+        widths[ci] = Math.max(widths[ci] || 0, n);
+      });
+    });
+    if (widths.length) {
+      x += '<cols>';
+      for (var i = 0; i < widths.length; i++) {
+        x += '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + Math.min(60, Math.max(10, (widths[i] || 8) + 2)) + '" customWidth="1"/>';
+      }
+      x += '</cols>';
+    }
+    x += '<sheetData>';
+    sh.rows.forEach(function (row, ri) {
+      var cells = '';
+      row.forEach(function (c, ci) {
+        if (!c) return;
+        var at = ' r="' + colName(ci) + (ri + 1) + '"' + (c.s ? ' s="' + c.s + '"' : '');
+        cells += typeof c.v === 'number' ? '<c' + at + '><v>' + c.v + '</v></c>'
+          : '<c' + at + ' t="inlineStr"><is><t xml:space="preserve">' + xmlEsc(c.v) + '</t></is></c>';
+      });
+      if (cells) x += '<row r="' + (ri + 1) + '">' + cells + '</row>';
+    });
+    return x + '</sheetData></worksheet>';
+  }
+
+  var CRC_TABLE = null;
+  function crc32(bytes) {
+    if (!CRC_TABLE) {
+      CRC_TABLE = [];
+      for (var n = 0; n < 256; n++) {
+        var c = n;
+        for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+        CRC_TABLE[n] = c >>> 0;
+      }
+    }
+    var crc = 0xFFFFFFFF;
+    for (var i = 0; i < bytes.length; i++) crc = CRC_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+  // A zip file with the files stored as they are (no compression).
+  function zipStore(files) {
+    var parts = [], central = [], offset = 0, now = new Date();
+    var time = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+    var date = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+    files.forEach(function (f) {
+      var name = new TextEncoder().encode(f.name), data = f.data, crc = crc32(data);
+      var h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(10, time, true); h.setUint16(12, date, true);
+      h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true);
+      h.setUint16(26, name.length, true);
+      parts.push(new Uint8Array(h.buffer), name, data);
+      var c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true);
+      c.setUint16(12, time, true); c.setUint16(14, date, true); c.setUint32(16, crc, true);
+      c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, name.length, true);
+      c.setUint32(42, offset, true);
+      central.push(new Uint8Array(c.buffer), name);
+      offset += 30 + name.length + data.length;
+    });
+    var size = central.reduce(function (s, a) { return s + a.length; }, 0);
+    var e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
+    e.setUint32(12, size, true); e.setUint32(16, offset, true);
+    return new Blob(parts.concat(central, [new Uint8Array(e.buffer)]),
+      { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  }
+
+  function xlsxBlob(sheets) {
+    function rel(id, type, target) { return '<Relationship Id="' + id + '" Type="' + NS_DOC + '/' + type + '" Target="' + target + '"/>'; }
+    var files = [
+      ['[Content_Types].xml', '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+        '<Default Extension="xml" ContentType="application/xml"/>' +
+        '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+        '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+        sheets.map(function (s, i) {
+          return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>';
+        }).join('') + '</Types>'],
+      ['_rels/.rels', '<Relationships xmlns="' + NS_PKG + '">' + rel('rId1', 'officeDocument', 'xl/workbook.xml') + '</Relationships>'],
+      ['xl/workbook.xml', '<workbook xmlns="' + NS_MAIN + '" xmlns:r="' + NS_DOC + '"><sheets>' +
+        sheets.map(function (s, i) { return '<sheet name="' + xmlEsc(s.name) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') +
+        '</sheets></workbook>'],
+      ['xl/_rels/workbook.xml.rels', '<Relationships xmlns="' + NS_PKG + '">' +
+        sheets.map(function (s, i) { return rel('rId' + (i + 1), 'worksheet', 'worksheets/sheet' + (i + 1) + '.xml'); }).join('') +
+        rel('rId' + (sheets.length + 1), 'styles', 'styles.xml') + '</Relationships>'],
+      ['xl/styles.xml', XLSX_STYLES]
+    ].concat(sheets.map(function (s, i) { return ['xl/worksheets/sheet' + (i + 1) + '.xml', sheetXml(s)]; }));
+    var enc = new TextEncoder();
+    return zipStore(files.map(function (f) {
+      return { name: f[0], data: enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' + f[1]) };
+    }));
+  }
+
+  // A sheet: a title, a line saying what it shows, then a table whose header stays in view.
+  // cols: [header, 'text' | 'int' | 'date' | 'pct' | 'dec']; rows: plain values (null = empty cell).
+  function tableSheet(name, title, about, cols, rows) {
+    var out = [[xc(title, XS.title)], [xc(about, XS.muted)], [],
+      cols.map(function (c) { return xc(c[0], c[1] === 'text' ? XS.head : XS.headNum); })];
+    rows.forEach(function (r) {
+      out.push(r.map(function (v, i) { return cols[i][1] === 'date' ? xdate(v) : xc(v, XS[cols[i][1]]); }));
+    });
+    return { name: name, rows: out, freeze: 4, widthFrom: 3 };
+  }
+
+  var XL_METRICS = [
+    { key: 'views', label: 'Views', fam: 'tr' }, { key: 'visitors', label: 'Unique visitors', fam: 'tr', uniq: true },
+    { key: 'clones', label: 'Clones', fam: 'tr' }, { key: 'cloners', label: 'Unique cloners', fam: 'tr', uniq: true },
+    { key: 'visits', label: 'Website visits', fam: 'web' }, { key: 'fromSearch', label: 'Search clicks', fam: 'web' },
+    { key: 'clicks', label: 'Google clicks', fam: 'gsc' }, { key: 'impressions', label: 'Google impressions', fam: 'gsc' },
+    { key: 'flashes', label: 'Browser flashes', fam: 'fw' }, { key: 'failed', label: 'Failed flashes', fam: 'fw' },
+    { key: 'downloads', label: 'Downloads', fam: 'fw' }, { key: 'relDl', label: 'Release downloads', fam: 'fw' },
+    { key: 'pageDl', label: 'Page-link downloads', fam: 'fw' }
+  ].filter(function (m) { return m.fam === 'tr' || { web: HAS_WEB, gsc: HAS_GSC, fw: HAS_FW }[m.fam]; });
+  var FAM_WORD = { tr: 'GitHub', web: 'website', gsc: 'Google', fw: 'firmware' };
+  var FILE_PERIOD = { day: 'day', week: '7-days', month: 'month', half: '6-months', year: '12-months', y2: '2-years',
+    y5: '5-years', all: 'all-time' };
+
+  function exportExcel() {
+    var cur = current, range = cur.range, list = cur.list, built = cur.built, totals = cur.totals, cmp = cur.cmp;
+    var all = state.repo === 'all', multi = list.length > 1, days = cur.rangeDays, unit = built.unit;
+    var who = all ? 'all repositories' : list[0].name, label = periodLabel(state.period, range);
+    var sheets = [];
+
+    // Summary: what was exported, and the numbers at the top of the page with their change.
+    var head = [['Number', 'text'], ['Total', 'int'], ['Change', 'pct'], ['Previous', 'int'], ['Note', 'text']];
+    var rows = [[xc('GitHub Stats' + (RAW.owner ? ' · @' + RAW.owner : ''), XS.title)],
+      [xc('The period and repositories selected in the dashboard. Empty cells were not tracked.', XS.muted)], [],
+      [xc('Period', XS.bold), xc(PERIODS.filter(function (p) { return p[0] === state.period; })[0][1])],
+      [xc('From', XS.bold), xdate(cur.days.length ? cur.days[0] : range.start)],
+      [xc('To', XS.bold), xdate(range.end)],
+      [xc('Repositories', XS.bold), xc(all ? 'All ' + repos.length + ' repositories' : list[0].name)],
+      [xc('Data collected (UTC)', XS.bold), RAW.updated_at ? xtime(Date.parse(RAW.updated_at)) : null],
+      [xc('Exported (UTC)', XS.bold), xtime(Date.now())], [],
+      head.map(function (c) { return xc(c[0], c[1] === 'text' ? XS.head : XS.headNum); })];
+    XL_METRICS.forEach(function (m) {
+      var fc = cmp && cmp[m.fam], change = null, prev = null, note = [];
+      if (fc && fc.missing) note.push('No comparison yet: the previous period was not fully tracked.');
+      else if (fc && fc.prev) {
+        var c = fc.cur[m.key], p = fc.prev[m.key];
+        prev = p; change = p ? (c - p) / p : c ? 'new' : 0;
+        note.push(fc.title);
+      } else if (fc && fc.inProgress) note.push('Still counting: no day of this period is complete yet.');
+      if (m.uniq && state.period !== 'day') note.push('Sum of daily uniques.');
+      var on = totals.N[m.fam] > 0;
+      rows.push([xc(m.label), on ? xc(totals[m.key], XS.int) : null, xc(change, typeof change === 'number' ? XS.pct : 0),
+        xc(prev, XS.int), xc(on ? note.join(' ') : 'Not tracked in this period.')]);
+    });
+    sheets.push({ name: 'Summary', rows: rows, freeze: 0, widthFrom: 3 });
+
+    // Over time: one row per bar of the charts.
+    var buckets = built.buckets.filter(function (b) { return !b.future; });
+    var oneDay = buckets.every(function (b) { return b.days.length === 1; });
+    var dateCols = oneDay ? [['Date', 'date']] : [['From', 'date'], ['To', 'date']];
+    function dates(b) { return oneDay ? [b.days[0]] : [b.days[0], b.days[b.days.length - 1]]; }
+    function status(b) {
+      var counting = [], partial = [], out = [];
+      XL_METRICS.forEach(function (m) {
+        var f = b[m.fam], w = FAM_WORD[m.fam];
+        if (!f.has || counting.indexOf(w) >= 0 || partial.indexOf(w) >= 0) return;
+        if (f.inProgress) counting.push(w); else if (f.partial) partial.push(w);
+      });
+      if (counting.length) out.push('Still counting: ' + counting.join(', '));
+      if (partial.length) out.push('Partly tracked: ' + partial.join(', '));
+      if (b.short) out.push('Shorter ' + unit);
+      return out.join('; ');
+    }
+    sheets.push(tableSheet('Over time', 'Over time', 'Per ' + unit + ' · ' + label + ' · ' + who + '. Empty cells were not tracked.',
+      dateCols.concat(XL_METRICS.map(function (m) { return [m.label, 'int']; }), [['Note', 'text']]),
+      buckets.map(function (b) {
+        return dates(b).concat(XL_METRICS.map(function (m) { return b[m.fam].has ? b[m.key] : null; }), [status(b)]);
+      })));
+
+    // All repositories: each chart's bars split by repository, as in the chart's table view.
+    if (buckets.length && buckets[0].parts) {
+      ['clones', 'views', 'website', 'firmware'].forEach(function (id) {
+        var c = CHARTS.filter(function (x) { return x.id === id; })[0];
+        if (!c) return;
+        var ks = SERIES.map(function (s, k) { return k; }).filter(function (k) {
+          return buckets.some(function (b) { return b[c.fam].has && b.parts[k][c.total]; });
+        });
+        sheets.push(tableSheet(c.title + ' per repository', c.title + ' per repository',
+          c.totalName + ' per ' + unit + ' and repository, and ' + c.uniqueName.toLowerCase() + ' in total · ' + label + '.',
+          dateCols.concat([[c.totalName, 'int']], ks.map(function (k) { return [SERIES[k].name, 'int']; }), [[c.uniqueName, 'int']]),
+          buckets.map(function (b) {
+            var has = b[c.fam].has;
+            return dates(b).concat([has ? b[c.total] : null], ks.map(function (k) { return has ? b.parts[k][c.total] : null; }),
+              [has ? b[c.unique] : null]);
+          })));
+      });
+    }
+
+    // Repositories: every repository in this period, as in the Repositories table.
+    var rcols = [['Repository', 'text'], ['Views', 'int'], ['Unique visitors', 'int'], ['Clones', 'int'], ['Unique cloners', 'int']];
+    if (HAS_WEB) rcols.push(['Website visits', 'int'], ['Search clicks', 'int']);
+    if (HAS_FW) rcols.push(['Browser flashes', 'int'], ['Downloads', 'int']);
+    rcols.push(['Stars', 'int'], ['Visibility', 'text'], ['Archived', 'text'], ['Link', 'text']);
+    sheets.push(tableSheet('Repositories', 'Repositories', label + ' · stars as of the last collection.', rcols,
+      repos.map(function (r) { return { r: r, t: sumDays([r], days) }; }).sort(function (a, b) {
+        return (b.t.views - a.t.views) || (b.t.clones - a.t.clones) || a.r.name.localeCompare(b.r.name);
+      }).map(function (x) {
+        var t = x.t, r = x.r;
+        function v(fam, key) { return t.N[fam] ? t[key] : null; }
+        var out = [r.name, v('tr', 'views'), v('tr', 'visitors'), v('tr', 'clones'), v('tr', 'cloners')];
+        if (HAS_WEB) out.push(v('web', 'visits'), v('web', 'fromSearch'));
+        if (HAS_FW) out.push(v('fw', 'flashes'), v('fw', 'downloads'));
+        return out.concat([r.stars, r.priv ? 'Private' : 'Public', r.archived ? 'Archived' : '', r.url]);
+      })));
+
+    // GitHub's 14-day lists: the snapshot the page shows for this period, with every row.
+    [[REF_CFG, HAS_REF], [PATH_CFG, HAS_PATH]].forEach(function (p) {
+      if (!p[1]) return;
+      var cfg = p[0], d = snapshotRows(cfg, range, list), paths = cfg.field === 'paths';
+      var about = d.snap ? fmtRange(addDays(d.snap, -13), d.snap) + ' (14 days) · GitHub\'s top 10' + (multi ? ' per repository' : '') + '.'
+        : range.end < cfg.days[0] ? cfg.recorded + ' recorded from ' + F.date.format(parse(cfg.days[0])) + ' on.'
+        : 'The collector did not run in this period, so nothing was saved.';
+      var cols = (paths ? [['Page', 'text'], ['Title', 'text']] : [['Site', 'text']]).concat([['Views', 'int'], ['Unique visitors', 'int']]);
+      if (multi) cols.push(['Repositories', 'text']);
+      sheets.push(tableSheet(cfg.title, cfg.title, about, cols, d.rows.map(function (x) {
+        var out = (paths ? [x.key, x.title] : [x.key]).concat([x.views, x.uniques]);
+        if (multi) out.push(x.repos.map(function (q) { return q.r.name + ' (' + q.views + ')'; }).join(', '));
+        return out;
+      })));
+    });
+
+    // The website: where visitors came from, and which pages they opened.
+    if (HAS_WEB) {
+      var w = websiteData(days, list);
+      var wabout = label + (OWN_SITE ? ' · ' + OWN_SITE : '') + (w.wdays.length ? '.' : ' · page visits were not recorded in this period.');
+      sheets.push(tableSheet('Where visitors came from', 'Where visitors came from', wabout,
+        [['Source', 'text'], ['Kind', 'text'], ['Visits', 'int'], ['Share', 'pct']],
+        w.sources.map(function (s) { return [s.label, SOURCE_KIND[s.kind], s.visits, w.total ? s.visits / w.total : null]; })));
+      sheets.push(tableSheet('Website pages', 'Website pages', wabout,
+        [['Page', 'text']].concat(multi ? [['Repository', 'text']] : [], [['Visits', 'int'], ['From search engines', 'int']]),
+        w.pages.map(function (pg) { return [pg.path].concat(multi ? [pg.r.name] : [], [pg.visits, pg.search]); })));
+    }
+
+    // Google search terms (all time reaches back to the oldest search data, as on the page).
+    if (HAS_GSC) {
+      var g = searchData(cur.days, list);
+      sheets.push(tableSheet('Search terms', 'Search terms', label + ' · Google · in total ' + NF.format(g.tot[0]) + ' clicks, shown ' +
+        NF.format(g.tot[1]) + ' times, including searches too rare for Google to list.',
+        [['Search term', 'text'], ['Pages', 'text'], ['Clicks', 'int'], ['Shown', 'int'], ['Avg. position', 'dec']],
+        g.rows.map(function (x) { return [x.term, Object.keys(x.pages).sort().join(', '), x.clicks, x.impr, x.impr ? x.pos / x.impr : null]; })));
+    }
+
+    // Release files: downloads in this period, and all time as counted by GitHub.
+    if (HAS_FW) {
+      sheets.push(tableSheet('Release files', 'Release files', label + ' · downloads in this period, and all time as counted by GitHub.',
+        [['File', 'text'], ['Repository', 'text'], ['Release', 'text'], ['Downloads', 'int'], ['All time', 'int'], ['Removed', 'text']],
+        fileRows(days, list).map(function (x) { return [x.a.name, x.r.name, x.a.tag, x.n, x.a.count, x.a.deleted ? 'Removed' : '']; })));
+    }
+
+    var name = 'github-stats_' + FILE_PERIOD[state.period] + '_' +
+      (range.start === range.end ? range.start : range.start + '_to_' + range.end) +
+      (all ? '' : '_' + list[0].name.replace(/[^A-Za-z0-9._-]+/g, '-')) + '.xlsx';
+    var url = URL.createObjectURL(xlsxBlob(sheets)), a = el('a', { href: url, download: name });
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
   }
 
   render();
