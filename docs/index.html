@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GitHub KPIs – Keep Your GitHub Traffic for Good</title>
+  <meta name="description" content="GitHub only keeps 14 days of repository traffic. GitHub KPIs is a free, self-hosted dashboard that collects views, clones, release downloads, referrers and search terms every 6 hours and keeps the history for good.">
+  <meta name="keywords" content="GitHub traffic history, GitHub insights 14 days, GitHub views and clones, repository traffic dashboard, GitHub release downloads per day, GitHub referrers, self-hosted analytics, GitHub Pages visitor counter, Google Search Console, open source">
+  <meta name="author" content="KenFilms">
+  <meta name="robots" content="index, follow">
+  <meta name="theme-color" content="#0b0b0e">
+  <link rel="canonical" href="https://kenfilms.github.io/Github_KPIs/">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="GitHub KPIs">
+  <meta property="og:title" content="GitHub KPIs – Keep Your GitHub Traffic for Good">
+  <meta property="og:description" content="GitHub forgets your traffic after 14 days. GitHub KPIs collects views, clones, downloads, referrers and search terms and keeps them in a self-hosted dashboard.">
+  <meta property="og:url" content="https://kenfilms.github.io/Github_KPIs/">
+  <meta property="og:image" content="https://kenfilms.github.io/Github_KPIs/images/social-preview.jpg">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="GitHub KPIs: GitHub forgets your traffic after 14 days, keep it for good. Beside it, the dashboard with daily clones and views split by repository.">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="GitHub KPIs – Keep Your GitHub Traffic for Good">
+  <meta name="twitter:description" content="A free, self-hosted dashboard that keeps your GitHub views, clones, downloads and referrers beyond GitHub's 14 days.">
+  <meta name="twitter:image" content="https://kenfilms.github.io/Github_KPIs/images/social-preview.jpg">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://kenfilms.github.io/Github_KPIs/#software",
+        "name": "GitHub KPIs",
+        "description": "A self-hosted dashboard that collects GitHub repository traffic (views, clones, release downloads, referring sites and popular content) every 6 hours and keeps a permanent history beyond GitHub's 14-day window, with optional GitHub Pages visits, web-flasher installs and Google search terms.",
+        "url": "https://kenfilms.github.io/Github_KPIs/",
+        "downloadUrl": "https://github.com/KenFilms/Github_KPIs",
+        "applicationCategory": "DeveloperApplication",
+        "applicationSubCategory": "Repository traffic analytics",
+        "operatingSystem": "Linux (Ubuntu) server, set up from macOS",
+        "image": "https://kenfilms.github.io/Github_KPIs/images/social-preview.jpg",
+        "screenshot": "https://kenfilms.github.io/Github_KPIs/images/dashboard.png",
+        "license": "https://opensource.org/licenses/MIT",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "author": { "@type": "Organization", "name": "KenFilms", "url": "https://github.com/KenFilms" },
+        "featureList": [
+          "Permanent history of GitHub views and clones, beyond GitHub's 14 days",
+          "Release downloads per day, referring sites and popular content",
+          "Bars split by repository, with a Share column naming every repository",
+          "Any period: a day, the last 7 days, month, 6 months, year, 2 or 5 years, or all time",
+          "Optional GitHub Pages visits, web-flasher installs and Google search terms",
+          "Zero dependencies: standard-library Python and a single HTML file"
+        ]
+      },
+      {
+        "@type": "SoftwareSourceCode",
+        "name": "GitHub KPIs source code",
+        "codeRepository": "https://github.com/KenFilms/Github_KPIs",
+        "programmingLanguage": ["Python", "JavaScript", "HTML", "Shell"],
+        "runtimePlatform": "Python 3, Caddy",
+        "license": "https://opensource.org/licenses/MIT",
+        "targetProduct": { "@id": "https://kenfilms.github.io/Github_KPIs/#software" }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Why not just use GitHub's Insights tab?",
+            "acceptedAnswer": { "@type": "Answer", "text": "GitHub's Insights tab only shows the last 14 days of views and clones, and release downloads only as an all-time total. GitHub KPIs saves the numbers every 6 hours, so you can look back over months and years and see downloads per day." }
+          },
+          {
+            "@type": "Question",
+            "name": "What do I need to run GitHub KPIs?",
+            "acceptedAnswer": { "@type": "Answer", "text": "An Ubuntu server you can reach as root over SSH, a Mac to run the setup script from, and a fine-grained GitHub token with read-only Administration access. On a server that already runs Caddy, the dashboard is added as its own site. To try it without a server, run collect.py on your computer and open dashboard.html." }
+          },
+          {
+            "@type": "Question",
+            "name": "Which GitHub token permissions does it need?",
+            "acceptedAnswer": { "@type": "Answer", "text": "A fine-grained personal access token with Repository permissions, Administration: Read-only. Choose All repositories, so new repositories are collected automatically; with Only select repositories, each new repository has to be added to the token." }
+          },
+          {
+            "@type": "Question",
+            "name": "What happens if collection stops for a while?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Each run fetches GitHub's whole 14-day window, so gaps of up to 14 days fill themselves in. If the collector stops for longer, the dashboard shows a banner, and days that were never collected are shown as blank rather than zero." }
+          },
+          {
+            "@type": "Question",
+            "name": "Is visitor data private?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. The optional page counter sends one anonymous ping per page and browser session, with no cookies, and the server logs it without IP addresses or headers. The dashboard itself sits behind a login on your own server." }
+          },
+          {
+            "@type": "Question",
+            "name": "Is GitHub KPIs free?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. GitHub KPIs is open source under the MIT license." }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <style>
+    :root { color-scheme: dark; --bg: #0b0b0e; --panel: #16161b; --line: #2b2b33; --text: #ececf0; --muted: #a8a8b3;
+            --accent: #eb6834; --accent-strong: #c2501c; --link: #f2915f; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+    a { color: var(--link); }
+    a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+    header, main, footer { max-width: 960px; margin: 0 auto; padding: 0 20px; }
+    header { padding-top: 48px; text-align: center; }
+    .logo { width: 88px; height: 88px; margin: 0 auto 16px; border-radius: 0; }
+    h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); line-height: 1.2; margin: 0 0 12px; }
+    h2 { margin-top: 56px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+    .lead { font-size: 1.15rem; color: var(--muted); max-width: 720px; margin: 0 auto 24px; }
+    .btn { display: inline-block; margin: 6px; padding: 12px 22px; border-radius: 8px; background: var(--accent-strong); color: #fff; text-decoration: none; font-weight: 600; }
+    .btn.secondary { background: transparent; border: 1px solid var(--accent); color: var(--text); }
+    img { max-width: 100%; height: auto; border-radius: 12px; display: block; }
+    figure { margin: 32px 0; }
+    figcaption { color: var(--muted); font-size: .9rem; text-align: center; margin-top: 8px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+    .card h3 { margin: 0 0 6px; font-size: 1.05rem; }
+    .card p { margin: 0; color: var(--muted); }
+    .step { font-size: .8rem; font-weight: 700; color: var(--link); letter-spacing: .04em; text-transform: uppercase; }
+    li { margin: 4px 0; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .9em; background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; }
+    pre { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; overflow-x: auto; font-size: .85rem; line-height: 1.5; }
+    pre code { background: none; border: 0; padding: 0; font-size: 1em; }
+    details { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; margin: 10px 0; }
+    summary { cursor: pointer; font-weight: 600; }
+    .note { color: var(--muted); font-size: .95rem; }
+    footer { margin-top: 64px; padding-bottom: 40px; color: var(--muted); font-size: .85rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <img class="logo" src="images/icon.svg" width="88" height="88" alt="">
+    <h1>GitHub KPIs – Keep Your GitHub Traffic for Good</h1>
+    <p class="lead">GitHub's Insights tab forgets your traffic after <strong>14 days</strong>. GitHub KPIs collects <strong>views, clones, release downloads, referring sites and popular content</strong> for all of your repositories every 6 hours and keeps them in a <strong>self-hosted dashboard</strong>, together with your <strong>GitHub Pages visits</strong> and <strong>search terms</strong> if you like.</p>
+    <a class="btn" href="#quick-start">Quick start</a>
+    <a class="btn secondary" href="https://github.com/KenFilms/Github_KPIs" target="_blank" rel="noopener">View on GitHub</a>
+  </header>
+
+  <main>
+    <figure>
+      <a href="images/dashboard.png"><img src="images/dashboard.png" width="1240" height="677" fetchpriority="high"
+           alt="The GitHub KPIs dashboard with sample data for one month: views, unique visitors, clones, unique cloners, website visits, search clicks, browser flashes and downloads with their change, and a daily clones chart whose bars are split by repository, with each bar's total on top and a Share column naming every repository"></a>
+      <figcaption>The dashboard with sample data, in dark mode.</figcaption>
+    </figure>
+
+    <section id="features">
+      <h2>Why GitHub KPIs</h2>
+      <div class="grid">
+        <div class="card"><h3>🗄️ History that stays</h3><p>Every run re-reads GitHub's 14-day window and adds it to a permanent history, so missed days fill themselves in and nothing is ever pruned.</p></div>
+        <div class="card"><h3>🧩 Every repository on its own</h3><p>Bars split by repository, each with its own color and pattern, the total on top and a Share column that names every repository.</p></div>
+        <div class="card"><h3>🗓️ Any period</h3><p>A day, the last 7 days, month, 6 months, year, 2 or 5 years, or all time, with the change against the period before.</p></div>
+        <div class="card"><h3>📦 Downloads per day</h3><p>GitHub only reports release downloads as all-time totals; GitHub KPIs turns them into daily numbers, and counts web-flasher installs too.</p></div>
+        <div class="card"><h3>🌐 Your website as well</h3><p>A tiny, cookie-free counter for GitHub Pages shows visits and where visitors came from; Google search terms come from Search Console.</p></div>
+        <div class="card"><h3>🪶 Small and private</h3><p>Standard-library Python and one HTML file, no dependencies. Pings are logged without IP addresses, and tokens stay root-only on your server.</p></div>
+      </div>
+    </section>
+
+    <section id="how-it-works">
+      <h2>How it works</h2>
+      <div class="grid">
+        <div class="card"><p class="step">1 · Collect</p><h3>Every 6 hours</h3><p>A small Python collector on your server reads the GitHub API with a read-only token: views, clones, release downloads, referring sites and popular content.</p></div>
+        <div class="card"><p class="step">2 · Keep</p><h3>One growing file</h3><p>The numbers are merged into a single JSON history. Optional: page-counter pings from your GitHub Pages site and Google Search Console data.</p></div>
+        <div class="card"><p class="step">3 · Look</p><h3>Your own dashboard</h3><p>Caddy serves the dashboard over HTTPS behind a login. Hover a number for each repository's share, click it to open its chart.</p></div>
+      </div>
+    </section>
+
+    <section id="quick-start">
+      <h2>Quick start</h2>
+      <p><strong>You need</strong> a Mac to run the setup from, an Ubuntu server you can reach as <code>root</code> over SSH, and a GitHub token.</p>
+      <ol>
+        <li><strong>Create a fine-grained token</strong> at <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens</a> with <strong>All repositories</strong> and <strong>Administration: Read-only</strong>, and store it in your Keychain:
+<pre><code>security add-generic-password -a "$USER" -s github-traffic-dashboard -w</code></pre></li>
+        <li><strong>Deploy</strong> from a clone of the repository:
+<pre><code>./deploy/deploy.sh setup &lt;server-ip&gt;   # Caddy, collector, HTTPS, login
+./deploy/deploy.sh token               # sends the token and collects once
+./deploy/deploy.sh login               # shows the URL, user and password</code></pre></li>
+        <li><strong>Optional:</strong> add the page counter to your GitHub Pages pages, and the Google Search Console key for search terms.</li>
+      </ol>
+      <p class="note">No domain needed: the dashboard gets free HTTPS at an <code>sslip.io</code> address. To try it without a server, run <code>python3 collect.py</code> and open <code>dashboard.html</code>. The <a href="https://github.com/KenFilms/Github_KPIs#-quick-start" target="_blank" rel="noopener">README</a> has every step and command.</p>
+    </section>
+
+    <section id="faq">
+      <h2>Frequently asked questions</h2>
+      <details open>
+        <summary>Why not just use GitHub's Insights tab?</summary>
+        <p>GitHub's Insights tab only shows the last 14 days of views and clones, and release downloads only as an all-time total. GitHub KPIs saves the numbers every 6 hours, so you can look back over months and years and see downloads per day.</p>
+      </details>
+      <details>
+        <summary>What do I need to run GitHub KPIs?</summary>
+        <p>An Ubuntu server you can reach as root over SSH, a Mac to run the setup script from, and a fine-grained GitHub token with read-only Administration access. On a server that already runs Caddy, the dashboard is added as its own site. To try it without a server, run <code>collect.py</code> on your computer and open <code>dashboard.html</code>.</p>
+      </details>
+      <details>
+        <summary>Which GitHub token permissions does it need?</summary>
+        <p>A fine-grained personal access token with Repository permissions, <strong>Administration: Read-only</strong>. Choose <strong>All repositories</strong>, so new repositories are collected automatically; with <em>Only select repositories</em>, each new repository has to be added to the token.</p>
+      </details>
+      <details>
+        <summary>What happens if collection stops for a while?</summary>
+        <p>Each run fetches GitHub's whole 14-day window, so gaps of up to 14 days fill themselves in. If the collector stops for longer, the dashboard shows a banner, and days that were never collected are shown as blank rather than zero.</p>
+      </details>
+      <details>
+        <summary>Is visitor data private?</summary>
+        <p>Yes. The optional page counter sends one anonymous ping per page and browser session, with no cookies, and the server logs it without IP addresses or headers. The dashboard itself sits behind a login on your own server.</p>
+      </details>
+      <details>
+        <summary>Is GitHub KPIs free?</summary>
+        <p>Yes. GitHub KPIs is open source under the <a href="https://github.com/KenFilms/Github_KPIs/blob/main/LICENSE" target="_blank" rel="noopener">MIT license</a>.</p>
+      </details>
+    </section>
+  </main>
+
+  <footer>
+    <p>GitHub KPIs is an independent open-source project and is not affiliated with, endorsed by, or sponsored by GitHub, Google, Caddy or Canonical. GitHub, Google Search Console, Caddy, Ubuntu and related names and trademarks are the property of their respective owners.</p>
+    <p>© KenFilms · <a href="https://github.com/KenFilms/Github_KPIs" target="_blank" rel="noopener">github.com/KenFilms/Github_KPIs</a></p>
+  </footer>
+<!-- Page counter for the GitHub traffic dashboard (Github_Dashboard/deploy/page-counter.html).
+     Counts page visits (once per page and browser session, sent with only the name of the site
+     the visitor came from) and, on web-flasher pages, finished / failed installs and .bin clicks.
+     Anonymous: no cookies, nothing about the visitor is kept, the server stores no IP address.
+     Add or update it with: python3 deploy/install-counter.py <repo-name> <page.html>... -->
+<script>
+(function () {
+  var REPO = 'Github_KPIs', ENDPOINT = 'https://count.204-168-207-90.sslip.io/';
+  function ping(path, params) {
+    params.p = REPO;
+    var url = ENDPOINT + path + '?' + new URLSearchParams(params);
+    try { if (navigator.sendBeacon && navigator.sendBeacon(url)) return; } catch (e) {}
+    try { fetch(url, { method: 'POST', mode: 'no-cors', keepalive: true }); } catch (e) {}
+  }
+  // One visit per page and browser session (reloads do not count again); crawlers are skipped.
+  if (!navigator.webdriver && !/bot|crawl|spider|slurp|headless|lighthouse/i.test(navigator.userAgent)) {
+    var seen = false, key = 'page-counter:' + location.pathname;
+    try { seen = !!sessionStorage.getItem(key); sessionStorage.setItem(key, '1'); } catch (e) {}
+    if (!seen) {
+      var from = '';
+      try { from = document.referrer ? new URL(document.referrer).hostname : ''; } catch (e) {}
+      ping('view', { u: location.pathname, r: from });
+    }
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href$=".bin"]');
+    if (a) ping('download', { f: a.getAttribute('href').split('/').pop() });
+  }, true);
+  // Web-flasher pages only. ESP Web Tools has no public "flash finished" event; its dialog
+  // keeps the result in _installState.
+  if (!document.querySelector('esp-web-install-button')) return;
+  var reported = new WeakSet();
+  setInterval(function () {
+    var dialogs = document.querySelectorAll('ewt-install-dialog');
+    for (var i = 0; i < dialogs.length; i++) {
+      var s = dialogs[i]._installState;
+      if (!s || reported.has(s) || (s.state !== 'finished' && s.state !== 'error')) continue;
+      reported.add(s);
+      ping('flash', { s: s.state === 'finished' ? 'ok' : 'fail', c: s.chipFamily || '',
+        v: (s.manifest && s.manifest.version) || '' });
+    }
+  }, 1000);
+})();
+</script>
+</body>
+</html>
